@@ -1,0 +1,68 @@
+# Fine-tuning the one model
+
+This is the single model of the project: **Qwen2.5-1.5B-Instruct** (Apache 2.0 license) fine-tuned with **LoRA** on the SOC dataset. LoRA trains a small add-on (the adapter, saved in `model/my_ai_lora/`) instead of changing all 1.5 billion numbers, which is why it fits on a laptop GPU with 8 GB.
+
+## What happens when you train
+1. `finetune.py` reads `data/finetune/train.jsonl` (question: a security event; answer: a JSON verdict with summary and recommended steps).
+2. The model sees each example and is corrected only on the **answer** part. The question part is masked out of the loss.
+3. After every epoch it measures loss on `val.jsonl` (examples it does not train on) and saves the adapter when that improves.
+4. `evaluate.py` then tests it on `test.jsonl` (never used in training) and writes `docs/EVALUATION.md`.
+
+## Steps on the Windows laptop
+Shut down the Ubuntu and Kali VMs first (`sudo shutdown now` inside each), because training needs the RAM and GPU.
+
+**1. Check the GPU.** In the VS Code terminal:
+```
+nvidia-smi
+```
+You should see the RTX and about 8 GB of memory.
+
+**2. Install PyTorch with CUDA.** This must come before the other packages:
+```
+py -m pip install torch --index-url https://download.pytorch.org/whl/cu124
+```
+Check that it sees the GPU:
+```
+py -c "import torch; print(torch.cuda.is_available())"
+```
+It must print `True`. If it prints `False`, stop and send me the output.
+
+**3. Install the rest.**
+```
+py -m pip install -r requirements-finetune.txt
+```
+
+**4. Rebuild the dataset** (only needed if the data changed):
+```
+py make_dataset.py
+```
+
+**5. Smoke test** (a few minutes, downloads the model the first time, about 3 GB):
+```
+py finetune.py --smoke
+```
+
+**6. Real training:**
+```
+py finetune.py
+```
+Expect roughly 10 to 30 minutes for 143 examples and 3 epochs. Watch the `val loss`. It should go down, then flatten.
+
+**7. Evaluate, tuned and untuned:**
+```
+py evaluate.py --base
+py evaluate.py
+```
+The difference between the two reports is the proof that the training worked.
+
+## If something goes wrong
+| Message | Meaning | Fix |
+|---|---|---|
+| `No NVIDIA GPU found by PyTorch` | CPU-only torch installed | Redo step 2 |
+| `CUDA out of memory` | GPU full | Close other programs, then run `py finetune.py --batch 1 --accum 16 --max-len 768` |
+| Model download fails | Hugging Face unreachable | Check internet, run again, it resumes |
+
+## Known limits of this first version
+- Only 143 training examples, 62 of them synthetic. Expect decent JSON format and category, weaker judgment on rare cases.
+- Suricata and Wireshark events are not in the data yet. They come from the Kali attack tests.
+- The model only advises. A human reviews every answer and runs every step.

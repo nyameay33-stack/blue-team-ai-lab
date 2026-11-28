@@ -25,3 +25,6 @@ model/*.joblib
 data/finetune/train.jsonl
 data/finetune/val.jsonl
 data/finetune/test.jsonl
+
+# Fine-tuned adapter and downloaded base model stay local (trained on real lab logs)
+model/my_ai_lora/

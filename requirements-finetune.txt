@@ -1,0 +1,4 @@
+# Install torch first with the CUDA build (see docs/FINETUNE.md, step 2), then:
+transformers
+peft
+accelerate

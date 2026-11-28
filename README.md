@@ -22,7 +22,9 @@ It is built step by step in a home lab, and every stage is documented in [docs/P
 ## Project structure
 ```
 my-ai/
-  train.py              THE model: trains it from the Wazuh export (one model, one command)
+  finetune.py           THE model: LoRA fine-tune of Qwen2.5-1.5B-Instruct (see docs/FINETUNE.md)
+  evaluate.py           Tests the model on unseen examples, writes docs/EVALUATION.md
+  train.py              Helper: trains the small baseline whose score is one line in the model's input
   score.py              Runs the trained model on a new export without retraining
   features.py           Shared labeling and windowing code
   make_dataset.py       Builds the fine-tuning dataset from my Wazuh alerts
@@ -43,7 +45,8 @@ my-ai/
 - [x] Stage 3b: Exported the full alert history (1,065 alerts) from the Wazuh dashboard
 - [x] Stage 3c: Auto-labeled alerts and trained a first baseline (Isolation Forest). See [docs/BASELINE_FINDINGS.md](docs/BASELINE_FINDINGS.md)
 - [x] Stage 3e: First fine-tuning dataset (186 examples). See [docs/DATASET.md](docs/DATASET.md)
-- [ ] Stage 3f: Fine-tune Qwen2.5-1.5B with LoRA on my laptop (RTX, 8 GB)
+- [x] Stage 3f (code): Fine-tuning and evaluation scripts written. See [docs/FINETUNE.md](docs/FINETUNE.md)
+- [ ] Stage 3f (run): Train on my laptop (RTX, 8 GB) and publish the evaluation results
 - [ ] Stage 3d: Create labeled attacks from Kali (SSH brute force, port scan) and add attack features
 - [ ] Stage 4: Phishing and smishing detector
 - [ ] Stage 5: Suricata alerts and network traffic detector
@@ -57,6 +60,8 @@ py read_wazuh.py data/raw/sample_alerts.json   # try the alert reader on the sam
 py train.py                                    # needs your own Wazuh export in data/raw/wazuh_export.csv
 py score.py data\raw\new_export.csv            # score a newer export with the saved model
 py make_dataset.py                             # build the fine-tuning dataset (run train.py first)
+py finetune.py --smoke                         # quick test of the fine-tuning setup, then: py finetune.py
+py evaluate.py                                 # test the tuned model (add --base for the untuned one)
 ```
 
 ## Data and privacy
