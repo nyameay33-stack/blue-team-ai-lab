@@ -24,7 +24,8 @@ It is built step by step in a home lab, and every stage is documented in [docs/P
 my-ai/
   train.py              Stage 1: tiny intent model (learning the train / test loop)
   chat.py               Talk to the tiny model
-  read_wazuh.py         Stage 3: turns Wazuh alerts.json into a CSV table
+  read_wazuh.py         Stage 3a: turns Wazuh alerts.json into a CSV table
+  build_baseline.py     Stage 3b/3c: labels the dashboard export and learns a baseline of normal
   data/
     training_data.csv   Example sentences for the tiny model
     raw/sample_alerts.json   Sanitized sample of Wazuh alerts
@@ -37,8 +38,9 @@ my-ai/
 - [x] Stage 1: Tiny intent classifier (scikit-learn) to learn the training loop
 - [x] Stage 2: Lab ready, Wazuh collecting alerts
 - [x] Stage 3a: Wazuh alert reader (JSON to CSV)
-- [ ] Stage 3b: Export the full alert history from the Wazuh dashboard
-- [ ] Stage 3c: Auto-label alerts and add features (for example failed logins per minute)
+- [x] Stage 3b: Exported the full alert history (1,065 alerts) from the Wazuh dashboard
+- [x] Stage 3c: Auto-labeled alerts and trained a first baseline (Isolation Forest). See [docs/BASELINE_FINDINGS.md](docs/BASELINE_FINDINGS.md)
+- [ ] Stage 3d: Create labeled attacks from Kali (SSH brute force, port scan) and add attack features
 - [ ] Stage 4: Phishing and smishing detector
 - [ ] Stage 5: Suricata alerts and network traffic detector
 - [ ] Stage 6: Advisor that suggests fixes for an analyst to review
@@ -50,6 +52,7 @@ pip install scikit-learn pandas joblib
 py train.py
 py chat.py
 py read_wazuh.py data/raw/sample_alerts.json
+py build_baseline.py        # needs your own Wazuh export in data/raw/wazuh_export.csv
 ```
 
 ## Data and privacy
