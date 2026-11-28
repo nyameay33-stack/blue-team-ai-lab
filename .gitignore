@@ -1,0 +1,19 @@
+# Real lab data stays on my laptop. Only the sanitized sample is public.
+data/raw/alerts.json
+data/raw/all_alerts.json
+data/raw/wazuh_export.csv
+data/wazuh_alerts.csv
+data/*.pcap
+data/*.pcapng
+
+# Trained models are rebuilt with train.py
+model/*.joblib
+
+# Python
+__pycache__/
+*.pyc
+
+# Never commit secrets
+.env
+*.key
+*.pem
