@@ -22,12 +22,11 @@ It is built step by step in a home lab, and every stage is documented in [docs/P
 ## Project structure
 ```
 my-ai/
-  train.py              Stage 1: tiny intent model (learning the train / test loop)
-  chat.py               Talk to the tiny model
+  train.py              THE model: trains it from the Wazuh export (one model, one command)
+  score.py              Runs the trained model on a new export without retraining
+  features.py           Shared labeling and windowing code
   read_wazuh.py         Stage 3a: turns Wazuh alerts.json into a CSV table
-  build_baseline.py     Stage 3b/3c: labels the dashboard export and learns a baseline of normal
   data/
-    training_data.csv   Example sentences for the tiny model
     raw/sample_alerts.json   Sanitized sample of Wazuh alerts
   docs/LAB_SETUP.md     How the home SOC lab is built (start here)
   docs/PROGRESS.md      Lab journal: what I did, what broke, what I learned
@@ -35,7 +34,7 @@ my-ai/
 
 ## Status
 - [x] Stage 0: Built the home SOC lab (VirtualBox, Ubuntu + Wazuh, Kali, Splunk, Suricata). See [docs/LAB_SETUP.md](docs/LAB_SETUP.md)
-- [x] Stage 1: Tiny intent classifier (scikit-learn) to learn the training loop
+- [x] Stage 1: Tiny intent classifier (scikit-learn) to learn the training loop. Retired once the real model replaced it
 - [x] Stage 2: Lab ready, Wazuh collecting alerts
 - [x] Stage 3a: Wazuh alert reader (JSON to CSV)
 - [x] Stage 3b: Exported the full alert history (1,065 alerts) from the Wazuh dashboard
@@ -49,10 +48,9 @@ my-ai/
 ## How to run
 ```
 pip install scikit-learn pandas joblib
-py train.py
-py chat.py
-py read_wazuh.py data/raw/sample_alerts.json
-py build_baseline.py        # needs your own Wazuh export in data/raw/wazuh_export.csv
+py read_wazuh.py data/raw/sample_alerts.json   # try the alert reader on the sample
+py train.py                                    # needs your own Wazuh export in data/raw/wazuh_export.csv
+py score.py data\raw\new_export.csv            # score a newer export with the saved model
 ```
 
 ## Data and privacy
