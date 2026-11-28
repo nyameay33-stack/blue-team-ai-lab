@@ -36,3 +36,9 @@ One training script reads all the sources, builds events, and trains one model o
 ## Honest limits
 - A classic model learns patterns, it does not write explanations. Step 6 needs a language model. If I fine-tune one, it becomes part of this same single model, trained and deployed the same way.
 - A model is only as good as its labels. Attack examples from my lab come first because the current data has none.
+
+## Fine-tuning plan (added 28 Nov 2026)
+- Base model: Qwen2.5-1.5B-Instruct. Method: LoRA. Hardware: RTX with 8 GB, trained on my own laptop.
+- Input: an event as text (source, agent, rules, counts, baseline signal). Output: JSON with verdict, category, severity, explanation and steps.
+- The Isolation Forest baseline stays as a signal that is written into the event text. It is not a second model to deploy.
+- When the fine-tune works, `train.py` becomes the fine-tuning command so there is still one model and one command.

@@ -25,11 +25,13 @@ my-ai/
   train.py              THE model: trains it from the Wazuh export (one model, one command)
   score.py              Runs the trained model on a new export without retraining
   features.py           Shared labeling and windowing code
+  make_dataset.py       Builds the fine-tuning dataset from my Wazuh alerts
   read_wazuh.py         Stage 3a: turns Wazuh alerts.json into a CSV table
   data/
     raw/sample_alerts.json   Sanitized sample of Wazuh alerts
   docs/LAB_SETUP.md     How the home SOC lab is built (start here)
   docs/DESIGN.md        Design decision: one model for everything
+  docs/DATASET.md       The fine-tuning dataset: contents and known weaknesses
   docs/PROGRESS.md      Lab journal: what I did, what broke, what I learned
 ```
 
@@ -40,6 +42,8 @@ my-ai/
 - [x] Stage 3a: Wazuh alert reader (JSON to CSV)
 - [x] Stage 3b: Exported the full alert history (1,065 alerts) from the Wazuh dashboard
 - [x] Stage 3c: Auto-labeled alerts and trained a first baseline (Isolation Forest). See [docs/BASELINE_FINDINGS.md](docs/BASELINE_FINDINGS.md)
+- [x] Stage 3e: First fine-tuning dataset (186 examples). See [docs/DATASET.md](docs/DATASET.md)
+- [ ] Stage 3f: Fine-tune Qwen2.5-1.5B with LoRA on my laptop (RTX, 8 GB)
 - [ ] Stage 3d: Create labeled attacks from Kali (SSH brute force, port scan) and add attack features
 - [ ] Stage 4: Phishing and smishing detector
 - [ ] Stage 5: Suricata alerts and network traffic detector
@@ -52,6 +56,7 @@ pip install scikit-learn pandas joblib
 py read_wazuh.py data/raw/sample_alerts.json   # try the alert reader on the sample
 py train.py                                    # needs your own Wazuh export in data/raw/wazuh_export.csv
 py score.py data\raw\new_export.csv            # score a newer export with the saved model
+py make_dataset.py                             # build the fine-tuning dataset (run train.py first)
 ```
 
 ## Data and privacy

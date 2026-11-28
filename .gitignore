@@ -22,3 +22,6 @@ __pycache__/
 data/raw/wazuh_export.csv
 data/wazuh_labeled.csv
 model/*.joblib
+data/finetune/train.jsonl
+data/finetune/val.jsonl
+data/finetune/test.jsonl
