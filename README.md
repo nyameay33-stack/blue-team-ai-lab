@@ -29,6 +29,7 @@ my-ai/
   data/
     raw/sample_alerts.json   Sanitized sample of Wazuh alerts
   docs/LAB_SETUP.md     How the home SOC lab is built (start here)
+  docs/DESIGN.md        Design decision: one model for everything
   docs/PROGRESS.md      Lab journal: what I did, what broke, what I learned
 ```
 
