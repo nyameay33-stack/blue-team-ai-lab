@@ -13,7 +13,7 @@ How the lab itself was built is in [LAB_SETUP.md](LAB_SETUP.md). This journal co
 - 44% of alerts are **config assessment** (Wazuh SCA, CIS benchmark checks), 24% are **package changes** (dpkg), 16% are login sessions opening and closing. Together that is most of the noise in a quiet lab.
 - **52 authentication failures** in total. The most in any 10-minute window was 7, so no brute-force pattern.
 - **0 alerts at level 12 or above.** Two level 8 alerts: a new user and a new group on 30 Oct (rules 5901 and 5902).
-- The model flagged 4 of 63 windows as unusual. All 4 were bursts of benign activity: the first configuration scan on each agent (30 Oct) and a package installation burst (21 Nov). Likely causes, to confirm against my own notes: the initial Wazuh install and agent enrollment, and a software installation on the Ubuntu server.
+- The model flagged 4 of 63 windows as unusual. All 4 were bursts of benign activity: the first configuration scan on each agent (30 Oct) and a package installation burst (21 Nov). Causes: the initial Wazuh install and agent enrollment (30 Oct), and the **Suricata installation** on the Ubuntu server (21 Nov: 201 package alerts in one 10-minute window).
 
 ### Lessons learned
 - **Unusual is not the same as malicious.** An anomaly model only knows what is normal for this lab. Every flag needs an analyst to check it. This is why the project keeps a human in the loop.
