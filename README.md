@@ -46,7 +46,7 @@ my-ai/
 - [x] Stage 3c: Auto-labeled alerts and trained a first baseline (Isolation Forest). See [docs/BASELINE_FINDINGS.md](docs/BASELINE_FINDINGS.md)
 - [x] Stage 3e: First fine-tuning dataset (186 examples). See [docs/DATASET.md](docs/DATASET.md)
 - [x] Stage 3f (code): Fine-tuning and evaluation scripts written. See [docs/FINETUNE.md](docs/FINETUNE.md)
-- [ ] Stage 3f (run): Train on my laptop (RTX, 8 GB) and publish the evaluation results
+- [x] Stage 3f (run): Version 1 trained on my laptop (RTX 5050, 8 GB). Verdict accuracy on unseen examples 29% -> 67%, category 25% -> 83%. See [docs/EVALUATION.md](docs/EVALUATION.md) and [docs/EVALUATION_BASE.md](docs/EVALUATION_BASE.md)
 - [ ] Stage 3d: Create labeled attacks from Kali (port scan done and detected by Suricata; SSH brute force and service scan next) and add attack features
 - [ ] Stage 4: Phishing and smishing detector
 - [ ] Stage 5: Suricata alerts and network traffic detector
@@ -74,3 +74,6 @@ SSH/SCP, Python, pandas, scikit-learn, and technical documentation.
 
 ## Author
 Obed Asante Oteng, blue team and SOC learner. [LinkedIn](https://www.linkedin.com/in/obed-asante-oteng) | [Cybersecurity portfolio](https://github.com/nyameay33-stack/cybersecurity-portfolio)
+
+## Credits
+Built on [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) by the Qwen team at Alibaba Cloud (Apache 2.0 license). The LoRA adapter, dataset and lab are my own work.
