@@ -32,3 +32,4 @@ model/my_ai_lora/
 # Public dataset examples (CIC-IDS2017 derived) stay local
 data/finetune/public_*.jsonl
 data/public/
+data/finetune/errors*.jsonl

@@ -65,6 +65,7 @@ def main():
         tok.pad_token = tok.eos_token
     stats = defaultdict(lambda: defaultdict(int))
     shown, done, t0 = 0, 0, time.time()
+    errors = []
     for b in range(0, len(rows), args.batch):
         chunk = rows[b:b + args.batch]
         prompts = [tok.apply_chat_template(r["messages"][:-1], tokenize=False, add_generation_prompt=True) for r in chunk]
@@ -84,6 +85,8 @@ def main():
                     for field in ("verdict", "category", "needs_human_review"):
                         if got.get(field) == ref.get(field):
                             s[field] += 1
+            if got is None or got.get("verdict") != ref.get("verdict") or got.get("category") != ref.get("category"):
+                errors.append({"kind": kind, "input": msgs[1]["content"], "reference": ref, "model": got if got is not None else text})
             if shown < args.show:
                 shown += 1
                 print(f"\n--- example {shown} ({kind}) ---\nREFERENCE: {msgs[-1]['content']}\nMODEL:     {text}")
@@ -107,6 +110,11 @@ def main():
     Path("docs").mkdir(exist_ok=True)
     Path("docs", name).write_text(report + "\n", encoding="utf-8")
     print(f"\nSaved docs/{name}")
+    ef = Path("data/finetune") / f"errors{tag}.jsonl"
+    with open(ef, "w", encoding="utf-8") as fh:
+        for x in errors:
+            fh.write(json.dumps(x, ensure_ascii=False) + "\n")
+    print(f"Wrong answers ({len(errors)}) saved to {ef} so we can study them")
 
 
 if __name__ == "__main__":
