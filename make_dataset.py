@@ -6,7 +6,7 @@
 #   real_window    one 10-minute window of my real Wazuh alerts
 #   real_alert     one real alert type, with a written explanation
 #   synthetic      attack scenarios my lab does not contain yet (flagged synthetic=true, to be replaced by real Kali tests)
-import json, random, hashlib, joblib
+import json, os, random, hashlib, joblib
 import pandas as pd
 from features import CATEGORIES, to_windows
 
@@ -139,6 +139,43 @@ def build_alerts(df):
         out.append(row(user, a, "real_alert", f"alert|{key}"))
     return out
 
+
+def suri_prompt(sensor, iface, ts, sig, sid, cat, sev, src, sport, dst, dport, proto, direction, note=None):
+    """Prompt text for one Suricata alert, using the field names of the real eve.json alert."""
+    lines = ["Source: Suricata", f"Sensor: {sensor} (interface {iface})", f"Time: {ts}",
+             f"Signature: {sig} (sid {sid})", f"Category: {cat}", f"Severity: {sev}",
+             f"From: {src}:{sport}", f"To: {dst}:{dport}", f"Protocol: {proto}", f"Direction: {direction}"]
+    if note:
+        lines.append(f"Note: {note}")
+    return "\n".join(lines)
+
+def build_suricata_real():
+    """Real Suricata alerts from my lab. The scan alert is read from data/raw/scan_alert.json."""
+    out, path = [], "data/raw/scan_alert.json"
+    if os.path.exists(path):
+        e = json.loads(open(path, encoding="utf-8").readline())
+        a = e["alert"]
+        user = suri_prompt("ubuntu-soc-server", e["in_iface"], e["timestamp"][:19].replace("T", " "), a["signature"],
+                           a["signature_id"], a["category"], a["severity"], e["src_ip"], e["src_port"], e["dest_ip"],
+                           e["dest_port"], e["proto"], e["direction"],
+                           "192.168.56.101 is the lab Kali VM (kali-soc-agent).")
+        ans = answer("suspicious", "network_scan", "medium",
+                     "The lab Kali VM sent a burst of TCP SYN packets to many ports on the Ubuntu server, which is what a port scan looks like.",
+                     "A port scan, most likely my planned nmap test from Kali.",
+                     ["Check that this matches a planned test from the Kali VM.",
+                      "If it was not planned, isolate the Kali VM and look for follow-up logins on the Ubuntu server.",
+                      "Review which ports are open (22 and 443 here) and close what is not needed."], True)
+        out.append(row(user, ans, "real_suricata", "suricata|syn_scan_kali"))
+    user = suri_prompt("ubuntu-soc-server", "enp0s8", "2026-11-29 04:47:38", "ET INFO Possible Kali Linux hostname in DHCP Request Packet",
+                       "unknown", "unknown", "unknown", "0.0.0.0", "unknown", "unknown", "unknown", "UDP", "unknown",
+                       "Seen when the lab Kali VM started and asked for an IP address.")
+    ans = answer("normal", "network_info", "low",
+                 "The lab Kali VM announced its hostname while requesting an IP address.",
+                 "Normal start-up behaviour of my own Kali VM. The rule is informational.",
+                 ["No action needed.", "Note: on a production network a Kali hostname would be worth a look."], False)
+    out.append(row(user, ans, "real_suricata", "suricata|dhcp_kali_benign"))
+    return out
+
 def scenario(i):
     ip = f"10.0.2.{random.randint(10, 60)}"; host = random.choice(["ubuntu-soc-server", "web-lab-01", "db-lab-01"])
     usr = random.choice(["root", "admin", "ubuntu", "test", "oracle"]); n = random.randint(25, 80)
@@ -153,10 +190,13 @@ def scenario(i):
               answer("suspicious","auth_failure","medium",f"{n} failed logins for '{usr}' from one source, {ip}, with no success.",
                      "Password guessing that has not succeeded so far.",
                      [f"Block {ip} or rate-limit SSH.","Check that '{u}' really needs remote login.".format(u=usr),"Enable fail2ban or an account lockout policy."],True),"ssh_bruteforce_fail"))
-    S.append((f"Source: Suricata\nHost: {host}\nAlert: ET SCAN Nmap Scripting Engine User-Agent Detected\nSource: {ip}\nDestination ports touched: {ports} in 60 seconds\nSeverity: 2",
-              answer("suspicious","network_scan","medium",f"{ip} touched {ports} ports in a minute, which looks like a port scan.",
+    src = f"192.168.56.{random.randint(100, 200)}"
+    S.append((suri_prompt(host, "enp0s8", f"2026-11-{random.randint(20,29)} {random.randint(0,23):02d}:{random.randint(0,59):02d}:{random.randint(0,59):02d}",
+                          "LAB Possible SYN port scan", 1000001, "Attempted Information Leak", 2, src, random.randint(32768, 60999),
+                          "192.168.56.10", ports, "TCP", "to_server"),
+              answer("suspicious","network_scan","medium",f"{src} sent a burst of SYN packets to many ports, which looks like a port scan.",
                      "Network reconnaissance, possibly your own Kali test.",
-                     [f"Check whether {ip} is one of your test machines.","If not, block it and look for follow-up logins.","Review which ports are open and close what is not needed."],True),"port_scan"))
+                     [f"Check whether {src} is one of your test machines.","If not, block it and look for follow-up logins.","Review which ports are open and close what is not needed."],True),"port_scan"))
     S.append((f"Source: Wazuh\nAgent: {host}\nWindow: 10 minutes\nBy category: account_change=2, privilege_use=3, session=4\nTop rules: rule 5902 New user added to the system x1; rule 5901 New group added x1; rule 5402 Successful sudo to ROOT x3\nThe new user ran sudo within 2 minutes.",
               answer("suspicious","account_change","high","A new user was created and used sudo within minutes.",
                      "Persistence: an attacker or insider creating a privileged account.",
@@ -176,7 +216,7 @@ def scenario(i):
 
 def main():
     df = pd.read_csv("data/wazuh_labeled.csv"); df["time"] = pd.to_datetime(df["time"])
-    rows = build_windows(df, to_windows(df)) + build_alerts(df)
+    rows = build_windows(df, to_windows(df)) + build_alerts(df) + build_suricata_real()
     for i in range(12):
         for user, a, kind in scenario(i):
             rows.append(row(user, a, kind, f"syn|{kind}|{i}", synthetic=True))
