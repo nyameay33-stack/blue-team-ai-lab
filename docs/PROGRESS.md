@@ -2,6 +2,10 @@
 
 How the lab itself was built is in [LAB_SETUP.md](LAB_SETUP.md). This journal covers the AI project that sits on top of it.
 
+## 2026-11-29 (21:45): Real SSH brute force caught by all three tools; AI classified it right (1 example)
+
+I ran a password-guessing attack with hydra from my own Kali against a throwaway account on my own Ubuntu server, then removed the account. All three tools caught it: auth.log and Wazuh logged every failed attempt and the final success; Suricata fired "ET SCAN Potential SSH Scan OUTBOUND" 9 times; Wireshark showed 2 back-to-back encrypted connections with the `libssh` client banner (hydra's library, not a human's OpenSSH). The capture had only 2 connections, not 8, because SSH limits password tries per connection. The AI, never shown this capture, answered correctly: suspicious / brute_force / high / needs review. Two honest limits: it is 1 example (a demonstration, not a statistic), and the model's summary text was the generic "short connections" phrase while the real capture was a few long connections. Full write-up with exact findings: [docs/LAB_SSH_BRUTEFORCE.md](LAB_SSH_BRUTEFORCE.md), [docs/EVALUATION_bf.md](EVALUATION_bf.md).
+
 ## 2026-11-29 (19:50): The AI recognised the real lab scan: 20 of 20, with limits
 
 The model (never shown this capture) was tested on the 20 groups made from my real SYN scan: valid JSON, verdict, category and review flag all 20/20. Limits: all 20 groups come from one scan, the test has attacks only (no normal traffic, so no false-alarm check), and a SYN scan is the easiest pattern. It shows the model carries over from the public data to my own lab for this attack type, nothing more. Details: [docs/LAB_SYN_SCAN.md](LAB_SYN_SCAN.md), [docs/EVALUATION_lab.md](EVALUATION_lab.md). Next: SSH password-guessing and service scans, plus normal lab traffic as a false-alarm test.

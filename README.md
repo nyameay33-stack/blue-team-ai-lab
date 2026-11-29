@@ -47,7 +47,7 @@ my-ai/
 - [x] Stage 3e: First fine-tuning dataset (186 examples). See [docs/DATASET.md](docs/DATASET.md)
 - [x] Stage 3f (code): Fine-tuning and evaluation scripts written. See [docs/FINETUNE.md](docs/FINETUNE.md)
 - [x] Stage 3f (run): Version 1 trained on my laptop (RTX 5050, 8 GB). Verdict accuracy on unseen examples 29% -> 67%, category 25% -> 83%. See [docs/EVALUATION.md](docs/EVALUATION.md) and [docs/EVALUATION_BASE.md](docs/EVALUATION_BASE.md)
-- [ ] Stage 3d: Create labeled attacks from Kali (port scan done, captured with tcpdump and detected by Suricata including my own rule, see [docs/LAB_SYN_SCAN.md](docs/LAB_SYN_SCAN.md); SSH brute force and service scan next) and add attack features
+- [ ] Stage 3d: Create labeled attacks from Kali (port scan done, captured with tcpdump and detected by Suricata including my own rule, see [docs/LAB_SYN_SCAN.md](docs/LAB_SYN_SCAN.md); SSH brute force done, caught by auth.log, Wazuh, Suricata and Wireshark, see [docs/LAB_SSH_BRUTEFORCE.md](docs/LAB_SSH_BRUTEFORCE.md); service scan next) and add attack features
 - [x] Stage 3g (CIC-IDS2017: `make_public_dataset.py` single flows, `make_window_dataset.py` grouped connections; grouped test: attacks 100%, normal 88%; own lab test verdict 96%): Train on public attack datasets (CIC-IDS2017, UNSW-NB15) and test on my own lab attacks. See [docs/PUBLIC_DATA_PLAN.md](docs/PUBLIC_DATA_PLAN.md)
 - [ ] Stage 4: Phishing and smishing detector
 - [ ] Stage 5: Suricata alerts and network traffic detector
