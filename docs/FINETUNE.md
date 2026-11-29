@@ -64,6 +64,6 @@ The difference between the two reports is the proof that the training worked.
 | Model download fails | Hugging Face unreachable | Check internet, run again, it resumes |
 
 ## Known limits of this first version
-- Only 143 training examples, 62 of them synthetic. Expect decent JSON format and category, weaker judgment on rare cases.
-- Suricata and Wireshark events are not in the data yet. They come from the Kali attack tests.
+- Only 144 training examples, about 60 of them synthetic. Expect decent JSON format and category, weaker judgment on rare cases.
+- Only 2 real Suricata examples so far, and no Wireshark events yet. More come from the Kali attack tests.
 - The model only advises. A human reviews every answer and runs every step.
