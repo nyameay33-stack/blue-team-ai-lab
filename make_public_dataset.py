@@ -48,8 +48,8 @@ INFO = {
               "Someone mapping which ports are open, usually the first step before an attack.",
               ["Find the source address in the firewall or Suricata logs and check if it is one of your own test machines.",
                "If it is not, block the source.", "Close ports and services that are not needed."]),
- "DDoS": ("ddos", "ddos", "suspicious", "high",
-          "Flow pattern of a distributed denial of service: many similar connections that flood a service.",
+ "DDoS": ("ddos", "dos", "suspicious", "high",
+          "Flow pattern of a denial of service flood, probably part of a distributed attack (one flow cannot show how many sources there are).",
           "Many machines sending traffic at one target to make it unavailable.",
           ["Check which service is being hit and whether it is still responding.", "Rate-limit or block the sources at the firewall or with your provider.",
            "Keep the logs for the incident report."]),
@@ -162,6 +162,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", required=True, help="folder with the CIC-IDS2017 MachineLearningCSV *.csv files")
     ap.add_argument("--per-class", type=int, default=80, help="max training examples per label")
+    ap.add_argument("--benign-train", type=int, default=600, help="max normal-traffic training examples (more than attacks, on purpose)")
     ap.add_argument("--block", type=int, default=100, help="rows per block when splitting")
     ap.add_argument("--seed", type=int, default=7)
     args = ap.parse_args()
@@ -171,6 +172,9 @@ def main():
     if not files:
         raise SystemExit(f"No .csv files found in {args.src}")
     caps = {"train": args.per_class, "val": max(5, args.per_class // 8), "test": max(10, args.per_class // 3)}
+    benign_caps = {"train": args.benign_train, "val": args.benign_train // 8, "test": args.benign_train // 2}
+    def cap_of(split, label):
+        return benign_caps[split] if label == "BENIGN" else caps[split]
     keep = defaultdict(list)        # (split, label) -> reservoir of (key, text)
     seen = Counter()
     totals = Counter()
@@ -192,11 +196,11 @@ def main():
                 seen[k] += 1
                 res = keep[k]
                 item = (f"{name}#{n}", row)
-                if len(res) < caps[s]:
+                if len(res) < cap_of(s, label):
                     res.append(item)
                 else:
                     j = random.randrange(seen[k])
-                    if j < caps[s]:
+                    if j < cap_of(s, label):
                         res[j] = item
         print(f"read {name}")
         # rows are kept raw until the file's header index is needed: store describe() text now
