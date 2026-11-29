@@ -12,7 +12,20 @@ From my own Kali VM (`192.168.56.101`) I ran a deeper nmap scan against my own U
 - **Key finding:** `-sV -A` does not go straight to the 2 open ports. It first runs a fast SYN scan of about 1,000 ports (same as the earlier plain port scan), *then* does the deeper probing only on the ports it found open. The capture had **1,181 connections total** for a scan of just 2 real services — almost all of it is the same "many ports, no data" shape as the earlier plain scan, with the deeper probing a small fraction buried inside it.
 
 ## 2. What Suricata and Wazuh said
-*(fill in from the Ubuntu tab output once sent)*
+Alerts from `192.168.56.101` (counts over the whole log):
+
+| Alerts | Signature |
+|---|---|
+| 102 | SURICATA ICMPv4 unknown code |
+| 27 | ET SCAN Potential SSH Scan OUTBOUND |
+| 15 | ET SCAN NMAP OS Detection Probe |
+| 12 | GPL ICMP PING *NIX |
+| 11 | LAB Possible SYN port scan (my own rule) |
+| 5 each | ET SCAN Suspicious inbound to PostgreSQL, Oracle SQL, mySQL, MSSQL; ET SCAN Potential VNC Scan |
+
+Worth noting: **Suricata itself classified a large share of this scan as "SSH Scan" (27 alerts)**, the same confusion the AI made in its own answers below. nmap's OS-detection sending many repeated probes to the one open SSH port genuinely looks like an SSH scan to a rule-based detector too, not only to my model. The 102 "ICMPv4 unknown code" alerts are nmap's non-standard ICMP probes used for OS fingerprinting. My own SYN-scan rule still fired 11 times, confirming the initial full port scan nmap runs before the deeper probing (section 1).
+
+Wazuh is configured to ingest Suricata's `eve.json` alerts directly, so the same alerts (signature, ports, timestamps) appear in Wazuh's own alert log — Wazuh saw this scan through that integration rather than a separate detection of its own.
 
 ## 3. The AI's answers on the real scan
 Capture turned into 24 grouped examples with `lab_pcap_window.py --label PortScan --min-flows 1` (label is `PortScan`, the closest match — the dataset has no separate "service scan" label). Result ([EVALUATION_svc.md](EVALUATION_svc.md)):
