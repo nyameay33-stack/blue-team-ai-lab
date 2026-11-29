@@ -81,6 +81,9 @@ def main():
     ap.add_argument("--accum", type=int, default=8, help="gradient accumulation steps")
     ap.add_argument("--max-len", type=int, default=1024)
     ap.add_argument("--rank", type=int, default=16)
+    ap.add_argument("--train", nargs="+", default=[str(DATA / "train.jsonl")],
+                    help="training file(s); give several to mix own lab data with public data")
+    ap.add_argument("--val", nargs="+", default=[str(DATA / "val.jsonl")], help="validation file(s)")
     ap.add_argument("--smoke", action="store_true", help="tiny quick run to test the setup")
     args = ap.parse_args()
 
@@ -96,15 +99,17 @@ def main():
     dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     print(f"GPU: {torch.cuda.get_device_name(0)}  precision: {dtype}")
 
-    for name in ("train.jsonl", "val.jsonl"):
-        if not (DATA / name).exists():
-            raise SystemExit(f"Missing {DATA / name}. Run: py make_dataset.py")
+    for name in args.train + args.val:
+        if not Path(name).exists():
+            raise SystemExit(f"Missing {name}. Run py make_dataset.py (own data) or py make_public_dataset.py (public data).")
 
     tok = AutoTokenizer.from_pretrained(args.model)
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
 
-    train_raw, val_raw = read_jsonl(DATA / "train.jsonl"), read_jsonl(DATA / "val.jsonl")
+    train_raw = [m for f in args.train for m in read_jsonl(f)]
+    val_raw = [m for f in args.val for m in read_jsonl(f)]
+    random.shuffle(train_raw)
     if args.smoke:
         train_raw, val_raw, args.epochs = train_raw[:8], val_raw[:4], 1
     train = [e for e in (encode(tok, m, args.max_len) for m in train_raw) if e]

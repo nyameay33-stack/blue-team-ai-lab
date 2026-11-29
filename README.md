@@ -48,7 +48,7 @@ my-ai/
 - [x] Stage 3f (code): Fine-tuning and evaluation scripts written. See [docs/FINETUNE.md](docs/FINETUNE.md)
 - [x] Stage 3f (run): Version 1 trained on my laptop (RTX 5050, 8 GB). Verdict accuracy on unseen examples 29% -> 67%, category 25% -> 83%. See [docs/EVALUATION.md](docs/EVALUATION.md) and [docs/EVALUATION_BASE.md](docs/EVALUATION_BASE.md)
 - [ ] Stage 3d: Create labeled attacks from Kali (port scan done and detected by Suricata; SSH brute force and service scan next) and add attack features
-- [ ] Stage 3g: Train on public attack datasets (CIC-IDS2017, UNSW-NB15) and test on my own lab attacks. See [docs/PUBLIC_DATA_PLAN.md](docs/PUBLIC_DATA_PLAN.md)
+- [ ] Stage 3g (CIC-IDS2017 downloaded, converter `make_public_dataset.py` written, training next): Train on public attack datasets (CIC-IDS2017, UNSW-NB15) and test on my own lab attacks. See [docs/PUBLIC_DATA_PLAN.md](docs/PUBLIC_DATA_PLAN.md)
 - [ ] Stage 4: Phishing and smishing detector
 - [ ] Stage 5: Suricata alerts and network traffic detector
 - [ ] Stage 6: Advisor that suggests fixes for an analyst to review
@@ -78,3 +78,5 @@ Obed Asante Oteng, blue team and SOC learner. [LinkedIn](https://www.linkedin.co
 
 ## Credits
 Built on [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) by the Qwen team at Alibaba Cloud (Apache 2.0 license). The LoRA adapter, dataset and lab are my own work.
+
+- Public data: CIC-IDS2017, Sharafaldin, Habibi Lashkari, Ghorbani, "Toward Generating a New Intrusion Detection Dataset and Intrusion Traffic Characterization", ICISSP 2018, Canadian Institute for Cybersecurity, University of New Brunswick.

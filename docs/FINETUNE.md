@@ -67,3 +67,13 @@ The difference between the two reports is the proof that the training worked.
 - Only 144 training examples, about 60 of them synthetic. Expect decent JSON format and category, weaker judgment on rare cases.
 - Only 2 real Suricata examples so far, and no Wireshark events yet. More come from the Kali attack tests.
 - The model only advises. A human reviews every answer and runs every step.
+
+## Training on public data too (stage 3g)
+After downloading CIC-IDS2017 `MachineLearningCSV` (see PUBLIC_DATA_PLAN.md):
+```
+py make_public_dataset.py --src "C:\Users\WelCome\Downloads\MachineLearningCSV.md5"
+py finetune.py --train data/finetune/train.jsonl data/finetune/public_train.jsonl --val data/finetune/val.jsonl data/finetune/public_val.jsonl
+py evaluate.py --test data/finetune/public_test.jsonl --tag public
+py evaluate.py --test data/finetune/test.jsonl --tag own
+```
+Still one model: the public examples are added to the same training run. Report the two test sets separately.

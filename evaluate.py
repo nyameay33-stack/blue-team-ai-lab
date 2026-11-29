@@ -33,6 +33,9 @@ def parse(text):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", action="store_true", help="evaluate the untuned base model")
+    ap.add_argument("--test", default="data/finetune/test.jsonl", help="test file")
+    ap.add_argument("--adapter", default=ADAPTER, help="adapter folder")
+    ap.add_argument("--tag", default="", help="added to the report name, e.g. public -> EVALUATION_public.md")
     ap.add_argument("--show", type=int, default=3, help="print this many example answers")
     args = ap.parse_args()
 
@@ -42,11 +45,11 @@ def main():
     tok = AutoTokenizer.from_pretrained(BASE)
     model = AutoModelForCausalLM.from_pretrained(BASE, dtype=dtype).to(device)
     if not args.base:
-        model = PeftModel.from_pretrained(model, ADAPTER)
+        model = PeftModel.from_pretrained(model, args.adapter)
     model.eval()
     label = "base model (no tuning)" if args.base else "fine-tuned model"
 
-    rows = [json.loads(l) for l in open("data/finetune/test.jsonl", encoding="utf-8") if l.strip()]
+    rows = [json.loads(l) for l in open(args.test, encoding="utf-8") if l.strip()]
     stats = defaultdict(lambda: defaultdict(int))
     shown = 0
     for r in rows:
@@ -72,7 +75,7 @@ def main():
             print(f"\n--- example {shown} ({kind}) ---\nREFERENCE: {msgs[-1]['content']}\nMODEL:     {text}")
 
     lines = [f"# Evaluation: {label}", "",
-             f"Test set: `data/finetune/test.jsonl` ({stats['ALL']['n']} examples never used in training).", "",
+             f"Test set: `{args.test}` ({stats['ALL']['n']} examples never used in training).", "",
              "| Group | Examples | Valid JSON | Verdict correct | Category correct | Human-review flag correct |",
              "|---|---|---|---|---|---|"]
     for k in ["ALL"] + sorted(x for x in stats if x != "ALL"):
@@ -82,7 +85,8 @@ def main():
     lines += ["", "Small test set, so treat these numbers as a rough guide, not a final score."]
     report = "\n".join(lines)
     print("\n" + report)
-    name = "EVALUATION_BASE.md" if args.base else "EVALUATION.md"
+    tag = f"_{args.tag}" if args.tag else ""
+    name = f"EVALUATION_BASE{tag}.md" if args.base else f"EVALUATION{tag}.md"
     Path("docs").mkdir(exist_ok=True)
     Path("docs", name).write_text(report + "\n", encoding="utf-8")
     print(f"\nSaved docs/{name}")
