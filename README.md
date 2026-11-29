@@ -47,7 +47,7 @@ my-ai/
 - [x] Stage 3e: First fine-tuning dataset (186 examples). See [docs/DATASET.md](docs/DATASET.md)
 - [x] Stage 3f (code): Fine-tuning and evaluation scripts written. See [docs/FINETUNE.md](docs/FINETUNE.md)
 - [ ] Stage 3f (run): Train on my laptop (RTX, 8 GB) and publish the evaluation results
-- [ ] Stage 3d: Create labeled attacks from Kali (SSH brute force, port scan) and add attack features
+- [ ] Stage 3d: Create labeled attacks from Kali (port scan done and detected by Suricata; SSH brute force and service scan next) and add attack features
 - [ ] Stage 4: Phishing and smishing detector
 - [ ] Stage 5: Suricata alerts and network traffic detector
 - [ ] Stage 6: Advisor that suggests fixes for an analyst to review
