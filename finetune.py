@@ -113,7 +113,7 @@ def main():
     print(f"train {len(train)}  val {len(val)}  (skipped as too long: {skipped})")
 
     print("Loading base model (first run downloads about 3 GB)...")
-    model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=dtype).to(device)
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=dtype).to(device)
     model.gradient_checkpointing_enable()
     model.enable_input_require_grads()
     model.config.use_cache = False

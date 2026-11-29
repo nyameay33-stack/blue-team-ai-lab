@@ -40,7 +40,7 @@ def main():
     dtype = torch.bfloat16 if device == "cuda" and torch.cuda.is_bf16_supported() else (
         torch.float16 if device == "cuda" else torch.float32)
     tok = AutoTokenizer.from_pretrained(BASE)
-    model = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=dtype).to(device)
+    model = AutoModelForCausalLM.from_pretrained(BASE, dtype=dtype).to(device)
     if not args.base:
         model = PeftModel.from_pretrained(model, ADAPTER)
     model.eval()
