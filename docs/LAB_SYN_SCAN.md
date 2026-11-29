@@ -39,8 +39,20 @@ alert tcp any any -> $HOME_NET any (msg:"LAB Possible SYN port scan"; flags:S; t
 ## 4. Turning the real scan into a test for the AI
 `lab_pcap_window.py` reads the capture, builds the connections started by the attacker, splits them into groups of 50 (the same shape as the public-data examples, addresses hidden) and writes the examples. Result: **20 groups from 1,000 connections**, all with the reference answer "port scan". Each group: 50 destination ports, 100% no data, about 1 SYN, 1 ACK and 1 RST per connection.
 
+## 5. The AI's answers on the real scan
+The one model (base + adapter from the grouped training run) had never seen this capture. Result on the 20 groups ([EVALUATION_lab.md](EVALUATION_lab.md)):
+
+| Test | Examples | Valid JSON | Verdict correct | Category correct | Review flag correct |
+|---|---|---|---|---|---|
+| Real lab SYN scan | 20 | 100% | 100% | 100% | 100% |
+
+0 wrong answers. **How much this proves (limits):**
+- The 20 groups all come from **one scan**, so they are near-copies of each other. This is closer to one test than twenty.
+- It contains **attacks only**. It says nothing about false alarms on normal traffic, which is the model's known weak spot (88% on the public grouped test).
+- A SYN scan is the most textbook pattern (many ports, no data), and the model trained on many public examples of it. A harder or quieter scan may behave differently.
+- It confirms the model transfers from the public dataset to a real capture of my own lab for this one attack type. Other attack types in my lab are untested.
+
 ## Not done yet (so no result is claimed)
-- The AI's answers on these 20 real groups. The script ran and wrote the test file; the evaluation had not finished when this was written.
 - Whether Wazuh alerted on this scan.
 - Service scan (`nmap -sV`) and SSH password-guessing tests.
 
