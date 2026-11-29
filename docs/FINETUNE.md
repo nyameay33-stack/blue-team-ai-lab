@@ -11,21 +11,21 @@ This is the single model of the project: **Qwen2.5-1.5B-Instruct** (Apache 2.0 l
 ## Steps on the Windows laptop
 Shut down the Ubuntu and Kali VMs first (`sudo shutdown now` inside each), because training needs the RAM and GPU.
 
-**1. Check the GPU.** In the VS Code terminal:
+**1. Check the GPU.** In the VS Code terminal (PowerShell tab):
 ```
-nvidia-smi
+nvidia-smi --query-gpu=name,memory.total,memory.used,driver_version --format=csv
 ```
-You should see the RTX and about 8 GB of memory.
+Mine: NVIDIA GeForce RTX 5050 Laptop GPU, 8151 MiB, driver 616.56. This card is the new Blackwell generation, so it needs a PyTorch build made for **CUDA 12.8 or newer**. Older builds such as `cu124` do not support it.
 
 **2. Install PyTorch with CUDA.** This must come before the other packages:
 ```
-py -m pip install torch --index-url https://download.pytorch.org/whl/cu124
+py -m pip install torch --index-url https://download.pytorch.org/whl/cu128
 ```
-Check that it sees the GPU:
+Check that it really works on this card (not just that it sees it):
 ```
-py -c "import torch; print(torch.cuda.is_available())"
+py -c "import torch; x=torch.randn(2000,2000,device='cuda'); print(torch.cuda.is_available(), torch.cuda.get_device_name(0), torch.cuda.get_device_capability(0), (x@x).sum().item())"
 ```
-It must print `True`. If it prints `False`, stop and send me the output.
+It must print `True`, the RTX 5050 name, `(12, 0)` and a number, with no warning about "sm_120 is not compatible". If it prints `False` or a compatibility warning, try `cu130` instead of `cu128` in the install command, and send me the output if that fails too.
 
 **3. Install the rest.**
 ```
@@ -58,7 +58,8 @@ The difference between the two reports is the proof that the training worked.
 ## If something goes wrong
 | Message | Meaning | Fix |
 |---|---|---|
-| `No NVIDIA GPU found by PyTorch` | CPU-only torch installed | Redo step 2 |
+| `No NVIDIA GPU found by PyTorch` | CPU-only torch installed (the default `pip install torch` on Windows is CPU-only) | Redo step 2 |
+| Warning about `sm_120` not compatible | PyTorch build too old for the RTX 5050 | Reinstall with `cu128` or `cu130` |
 | `CUDA out of memory` | GPU full | Close other programs, then run `py finetune.py --batch 1 --accum 16 --max-len 768` |
 | Model download fails | Hugging Face unreachable | Check internet, run again, it resumes |
 
