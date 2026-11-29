@@ -33,3 +33,4 @@ model/my_ai_lora/
 data/finetune/public_*.jsonl
 data/public/
 data/finetune/errors*.jsonl
+data/finetune/window_*.jsonl
