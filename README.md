@@ -48,6 +48,7 @@ my-ai/
 - [x] Stage 3f (code): Fine-tuning and evaluation scripts written. See [docs/FINETUNE.md](docs/FINETUNE.md)
 - [x] Stage 3f (run): Version 1 trained on my laptop (RTX 5050, 8 GB). Verdict accuracy on unseen examples 29% -> 67%, category 25% -> 83%. See [docs/EVALUATION.md](docs/EVALUATION.md) and [docs/EVALUATION_BASE.md](docs/EVALUATION_BASE.md)
 - [ ] Stage 3d: Create labeled attacks from Kali (port scan done and detected by Suricata; SSH brute force and service scan next) and add attack features
+- [ ] Stage 3g: Train on public attack datasets (CIC-IDS2017, UNSW-NB15) and test on my own lab attacks. See [docs/PUBLIC_DATA_PLAN.md](docs/PUBLIC_DATA_PLAN.md)
 - [ ] Stage 4: Phishing and smishing detector
 - [ ] Stage 5: Suricata alerts and network traffic detector
 - [ ] Stage 6: Advisor that suggests fixes for an analyst to review
