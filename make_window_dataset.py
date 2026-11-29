@@ -1,10 +1,10 @@
-"""Build training examples from CIC-IDS2017 *with context*: one example per source address per minute.
+"""Build training examples from CIC-IDS2017 *with context*: one example per group of 50 connections from one source address.
 
     py make_window_dataset.py --src "C:\\Users\\WelCome\\Downloads\\GeneratedLabelledFlows"
 
 Why: a single network flow often looks the same whether it is normal or part of a scan (see
 docs/PROGRESS.md, 29 Nov 16:10). What gives an attack away is the pattern: one source touching
-hundreds of ports in a minute. So the flows are grouped by source address and minute, and the
+hundreds of ports in a minute. So the flows are grouped by source address (50 connections in a row from the same source), and the
 example describes the group: how many connections, how many different ports and destinations,
 how many carried no data, and so on. The label is the majority label of the flows in the group.
 
@@ -61,7 +61,7 @@ def minute_key(ts):
 
 
 class Win:
-    __slots__ = ("n", "dips", "dports", "ports", "zero", "dur", "fp", "bp", "fb", "bb", "syn", "rst", "ack", "psh", "fin", "labels")
+    __slots__ = ("n", "dips", "dports", "ports", "zero", "dur", "fp", "bp", "fb", "bb", "syn", "rst", "ack", "psh", "fin", "labels", "first", "last")
 
     def __init__(self):
         self.n = 0
@@ -70,13 +70,29 @@ class Win:
         self.zero = self.dur = self.fp = self.bp = self.fb = self.bb = 0.0
         self.syn = self.rst = self.ack = self.psh = self.fin = 0.0
         self.labels = Counter()
+        self.first = self.last = None
+
+
+def minutes_between(a, b):
+    try:
+        da, ta = a.rsplit(" ", 1)
+        db, tb = b.rsplit(" ", 1)
+        if da != db:
+            return None
+        ha, ma = (int(x) for x in ta.split(":"))
+        hb, mb = (int(x) for x in tb.split(":"))
+        d = (hb * 60 + mb) - (ha * 60 + ma)
+        return d if d >= 0 else d + 720
+    except Exception:
+        return None
 
 
 def describe(w):
     n = w.n
     top, topn = w.ports.most_common(1)[0]
-    lines = ["Source: Traffic summary of ONE source address over one minute (addresses hidden, flow features only)",
-             f"Connections (flows) opened: {n}",
+    lines = ["Source: Traffic summary of ONE source address, its latest group of connections (addresses hidden, flow features only)",
+             f"Connections (flows) in this group: {n}",
+             f"Time covered: about {minutes_between(w.first, w.last) if minutes_between(w.first, w.last) is not None else 0} minute(s)",
              f"Different destination addresses: {len(w.dips)}",
              f"Different destination ports: {len(w.dports)}",
              f"Most used destination port: {top} ({PORTS.get(top, 'other')}), {100 * topn / n:.0f}% of connections",
@@ -94,8 +110,9 @@ def main():
     ap.add_argument("--src", required=True, help="folder with the GeneratedLabelledFlows *.csv files")
     ap.add_argument("--per-class", type=int, default=80)
     ap.add_argument("--benign-train", type=int, default=600)
-    ap.add_argument("--min-flows", type=int, default=1, help="skip windows with fewer connections")
-    ap.add_argument("--block-minutes", type=int, default=15, help="neighbouring minutes stay in the same split")
+    ap.add_argument("--chunk", type=int, default=50, help="connections per group")
+    ap.add_argument("--min-flows", type=int, default=5, help="skip groups with fewer connections")
+    ap.add_argument("--block", type=int, default=10, help="groups in a row from one source that stay in the same split")
     ap.add_argument("--seed", type=int, default=7)
     args = ap.parse_args()
     random.seed(args.seed)
@@ -104,9 +121,10 @@ def main():
     if not files:
         raise SystemExit(f"No .csv files found in {args.src}")
 
-    wins = {}                                    # (file, src, minute) -> Win
+    groups = []                                  # (file, src, group number, label counter, text)
     for f in files:
         name = Path(f).name
+        cur, count = {}, Counter()               # open group per source, groups finished per source
         with open(f, encoding="latin-1", newline="") as fh:
             rd = csv.reader(fh)
             idx = {clean(h): i for i, h in enumerate(next(rd))}
@@ -121,16 +139,27 @@ def main():
             missing = [k for k in ("src", "dst", "dport", "ts", "label") if c[k] is None]
             if missing:
                 raise SystemExit(f"{name}: missing columns {missing}. Header was: {list(idx)[:12]}...")
+
+            def close(src):
+                w = cur.pop(src)
+                if w.n >= args.min_flows:
+                    groups.append((name, src, count[src], w.labels, describe(w)))
+                count[src] += 1
+
             for row in rd:
                 if len(row) <= c["label"]:
                     continue
                 label = norm_label(row[c["label"]])
                 if label not in INFO:
                     continue
-                k = (name, row[c["src"]], minute_key(row[c["ts"]]))
-                w = wins.get(k)
+                src = row[c["src"]]
+                w = cur.get(src)
                 if w is None:
-                    w = wins[k] = Win()
+                    w = cur[src] = Win()
+                m = minute_key(row[c["ts"]])
+                if w.first is None:
+                    w.first = m
+                w.last = m
                 w.n += 1
                 w.labels[label] += 1
                 if len(w.dips) < 5000:
@@ -145,28 +174,27 @@ def main():
                 w.fp += fnum(row, c["fp"]); w.bp += fnum(row, c["bp"]); w.fb += fb; w.bb += bb
                 w.syn += fnum(row, c["syn"]); w.rst += fnum(row, c["rst"]); w.ack += fnum(row, c["ack"])
                 w.psh += fnum(row, c["psh"]); w.fin += fnum(row, c["fin"])
-        print(f"read {name}  (windows so far: {len(wins)})")
+                if w.n >= args.chunk:
+                    close(src)
+            for src in list(cur):
+                close(src)
+        print(f"read {name}  (groups so far: {len(groups)})")
 
-    # split by time block so neighbouring minutes of one attack stay together
-    def split_of(name, minute):
-        m = re.match(r"(\d+)/(\d+)/(\d+) (\d+):(\d+)", minute)
-        block = f"{m.group(1)}/{m.group(2)}/{m.group(3)} {m.group(4)} {int(m.group(5)) // args.block_minutes}" if m else minute
-        h = int(hashlib.md5(f"{name}|{block}".encode()).hexdigest(), 16) % 100
+    # neighbouring groups from one source stay in the same split (they are near-copies of each other)
+    def split_of(name, src, number):
+        h = int(hashlib.md5(f"{name}|{src}|{number // args.block}".encode()).hexdigest(), 16) % 100
         return "test" if h < 20 else "val" if h < 30 else "train"
 
     caps = {"train": args.per_class, "val": max(5, args.per_class // 8), "test": max(10, args.per_class // 3)}
     bcaps = {"train": args.benign_train, "val": args.benign_train // 8, "test": args.benign_train // 2}
     pool = defaultdict(list)
-    totals, kept_windows = Counter(), Counter()
-    for (name, src, minute), w in wins.items():
-        if w.n < args.min_flows:
-            continue
-        label, cnt = w.labels.most_common(1)[0]
-        purity = cnt / w.n
-        if purity < 0.6:                          # mixed windows give unclear labels
+    totals = Counter()
+    for name, src, number, labels, text in groups:
+        label, cnt = labels.most_common(1)[0]
+        if cnt / sum(labels.values()) < 0.6:      # mixed groups give unclear labels
             continue
         totals[label] += 1
-        pool[(split_of(name, minute), label)].append((f"{name}|{src}|{minute}", describe(w)))
+        pool[(split_of(name, src, number), label)].append((f"{name}|{src}|{number}", text))
     out = {"train": [], "val": [], "test": []}
     for (s, label), items in pool.items():
         cap = (bcaps if label == "BENIGN" else caps)[s]
@@ -180,7 +208,7 @@ def main():
         with open(f"data/finetune/window_{s}.jsonl", "w", encoding="utf-8") as fh:
             for r in out[s]:
                 fh.write(json.dumps(r, ensure_ascii=False) + "\n")
-    print("\nwindows available per label:", dict(totals))
+    print("\ngroups available per label:", dict(totals))
     for s in out:
         print(f"{s}: {len(out[s])} examples  {dict(Counter(r['meta']['kind'] for r in out[s]))}")
 
