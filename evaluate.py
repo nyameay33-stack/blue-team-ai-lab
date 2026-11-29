@@ -8,6 +8,8 @@ needs_human_review match the reference answer. Writes docs/EVALUATION.md.
 """
 import argparse
 import json
+import random
+import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -36,6 +38,8 @@ def main():
     ap.add_argument("--test", default="data/finetune/test.jsonl", help="test file")
     ap.add_argument("--adapter", default=ADAPTER, help="adapter folder")
     ap.add_argument("--tag", default="", help="added to the report name, e.g. public -> EVALUATION_public.md")
+    ap.add_argument("--limit", type=int, default=0, help="only test this many random examples (quick trial)")
+    ap.add_argument("--batch", type=int, default=8, help="answers generated at once")
     ap.add_argument("--show", type=int, default=3, help="print this many example answers")
     args = ap.parse_args()
 
@@ -50,29 +54,42 @@ def main():
     label = "base model (no tuning)" if args.base else "fine-tuned model"
 
     rows = [json.loads(l) for l in open(args.test, encoding="utf-8") if l.strip()]
+    if args.limit:
+        random.seed(1)
+        random.shuffle(rows)
+        rows = rows[:args.limit]
+    if not args.base:
+        model = model.merge_and_unload()      # fold the adapter in: faster answers, same results
+    tok.padding_side = "left"
+    if tok.pad_token_id is None:
+        tok.pad_token = tok.eos_token
     stats = defaultdict(lambda: defaultdict(int))
-    shown = 0
-    for r in rows:
-        msgs, kind = r["messages"], r["meta"]["kind"]
-        ref = parse(msgs[-1]["content"])
-        prompt = tok.apply_chat_template(msgs[:-1], tokenize=False, add_generation_prompt=True)
-        ids = tok(prompt, return_tensors="pt").to(device)
+    shown, done, t0 = 0, 0, time.time()
+    for b in range(0, len(rows), args.batch):
+        chunk = rows[b:b + args.batch]
+        prompts = [tok.apply_chat_template(r["messages"][:-1], tokenize=False, add_generation_prompt=True) for r in chunk]
+        ids = tok(prompts, return_tensors="pt", padding=True).to(device)
         with torch.no_grad():
-            out = model.generate(**ids, max_new_tokens=300, do_sample=False,
-                                 pad_token_id=tok.eos_token_id)
-        text = tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True)
-        got = parse(text)
-        for k in (kind, "ALL"):
-            s = stats[k]
-            s["n"] += 1
-            if got is not None:
-                s["valid_json"] += 1
-                for field in ("verdict", "category", "needs_human_review"):
-                    if got.get(field) == ref.get(field):
-                        s[field] += 1
-        if shown < args.show:
-            shown += 1
-            print(f"\n--- example {shown} ({kind}) ---\nREFERENCE: {msgs[-1]['content']}\nMODEL:     {text}")
+            out = model.generate(**ids, max_new_tokens=300, do_sample=False, pad_token_id=tok.pad_token_id)
+        for r, o in zip(chunk, out):
+            msgs, kind = r["messages"], r["meta"]["kind"]
+            ref = parse(msgs[-1]["content"])
+            text = tok.decode(o[ids["input_ids"].shape[1]:], skip_special_tokens=True)
+            got = parse(text)
+            for k in (kind, "ALL"):
+                s = stats[k]
+                s["n"] += 1
+                if got is not None:
+                    s["valid_json"] += 1
+                    for field in ("verdict", "category", "needs_human_review"):
+                        if got.get(field) == ref.get(field):
+                            s[field] += 1
+            if shown < args.show:
+                shown += 1
+                print(f"\n--- example {shown} ({kind}) ---\nREFERENCE: {msgs[-1]['content']}\nMODEL:     {text}")
+        done += len(chunk)
+        el = time.time() - t0
+        print(f"  {done}/{len(rows)} done, {el / 60:.1f} min elapsed, about {el / done * (len(rows) - done) / 60:.1f} min left", flush=True)
 
     lines = [f"# Evaluation: {label}", "",
              f"Test set: `{args.test}` ({stats['ALL']['n']} examples never used in training).", "",
