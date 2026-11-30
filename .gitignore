@@ -5,6 +5,7 @@ data/raw/wazuh_export.csv
 data/wazuh_alerts.csv
 data/*.pcap
 data/*.pcapng
+data/finetune/segments/
 
 # Trained models are rebuilt with train.py
 model/*.joblib
