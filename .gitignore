@@ -35,3 +35,11 @@ data/finetune/public_*.jsonl
 data/public/
 data/finetune/errors*.jsonl
 data/finetune/window_*.jsonl
+
+# Real-lab and real-home-network derived training examples stay local too
+# (only the write-ups/evaluation reports describing them are public)
+data/finetune/lab_*.jsonl
+data/finetune/svc_*.jsonl
+data/finetune/bf_*.jsonl
+data/finetune/home_*.jsonl
+data/finetune/segments_out/
