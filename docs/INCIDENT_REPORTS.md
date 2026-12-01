@@ -10,7 +10,7 @@ Only facts I checked myself (packet captures I still have, files I can read, or 
 
 | Field | Value |
 |---|---|
-| **Date/time (UTC)** | 30 Nov 2026, 16:27:18 – 16:27:47 (29.2 s) |
+| **Date/time (Dubai, UTC+4)** | 30 Nov 2026, 20:27:18 – 20:27:47 (29.2 s) |
 | **Classification** | Reconnaissance — MITRE ATT&CK T1595 (Active Scanning) |
 | **Source** | Kali VM, `192.168.56.101` (my own attack VM) |
 | **Target** | Ubuntu lab server, `192.168.56.10` (my own VM) |
@@ -38,7 +38,7 @@ Only facts I checked myself (packet captures I still have, files I can read, or 
 
 | Field | Value |
 |---|---|
-| **Date/time (UTC)** | 30 Nov 2026, 16:30:47 – 16:31:09 (22.0 s) |
+| **Date/time (Dubai, UTC+4)** | 30 Nov 2026, 20:30:47 – 20:31:09 (22.0 s) |
 | **Classification** | Credential Access — MITRE ATT&CK T1110 (Brute Force) |
 | **Source** | Kali VM, `192.168.56.101` |
 | **Target** | Ubuntu lab server, `192.168.56.10`, port 22/tcp |
@@ -65,7 +65,7 @@ Only facts I checked myself (packet captures I still have, files I can read, or 
 
 | Field | Value |
 |---|---|
-| **Date/time (UTC)** | 30 Nov 2026, 16:33:54 – 16:37:27 |
+| **Date/time (Dubai, UTC+4)** | 30 Nov 2026, 20:33:54 – 20:37:27 |
 | **Classification** | Impact — MITRE ATT&CK T1499 (Endpoint DoS) / T1498 (Network DoS) |
 | **Source** | Kali VM, `192.168.56.101` |
 | **Target** | Ubuntu lab server, `192.168.56.10` |
@@ -74,12 +74,12 @@ Only facts I checked myself (packet captures I still have, files I can read, or 
 
 **Summary.** Four flood-style DoS tests were run back-to-back against the lab server:
 
-| Sub-test | Window (UTC) | Duration | Packets |
+| Sub-test | Window (Dubai, UTC+4) | Duration | Packets |
 |---|---|---|---|
-| SYN flood → port 80 | 16:33:54–16:34:22 | 27.2 s | 150,780 |
-| SYN flood → port 22 | 16:34:40–16:35:21 | 41.1 s | 473,530 |
-| UDP flood → port 53 | 16:35:24–16:35:46 | 22.1 s | 52,636 |
-| Slow/low-rate flood → port 443 | 16:36:58–16:37:27 | 28.8 s | 430 |
+| SYN flood → port 80 | 20:33:54–20:34:22 | 27.2 s | 150,780 |
+| SYN flood → port 22 | 20:34:40–20:35:21 | 41.1 s | 473,530 |
+| UDP flood → port 53 | 20:35:24–20:35:46 | 22.1 s | 52,636 |
+| Slow/low-rate flood → port 443 | 20:36:58–20:37:27 | 28.8 s | 430 |
 
 A fifth variant (an ICMP flood, per the session's plan) does not have a corresponding capture file — ICMP-only traffic isn't convertible by `lab_pcap_window.py` (it only builds flows from TCP/UDP packets), so if it was run, no usable training data came out of it. Not claiming it happened or didn't — just that there's no surviving evidence either way.
 
@@ -103,7 +103,7 @@ A fifth variant (an ICMP flood, per the session's plan) does not have a correspo
 
 | Field | Value |
 |---|---|
-| **Date/time (UTC)** | 30 Nov 2026, 16:38:41 – 16:39:08 |
+| **Date/time (Dubai, UTC+4)** | 30 Nov 2026, 20:38:41 – 20:39:08 |
 | **Classification** | Reconnaissance — MITRE ATT&CK T1595 |
 | **Source** | Kali VM, `192.168.56.101` |
 | **Target** | Ubuntu lab server, `192.168.56.10` |
