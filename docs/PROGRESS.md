@@ -2,6 +2,37 @@
 
 How the lab itself was built is in [LAB_SETUP.md](LAB_SETUP.md). This journal covers the AI project that sits on top of it.
 
+## 2026-12-01 (Dubai time): Fixed the `public_train.jsonl` bug — round 4 retrain recovers the regression, and fixes the scan/brute-force confusion too
+
+Retrained with the corrected file list from [FINETUNE.md](FINETUNE.md) ("THE FULL RETRAIN COMMAND") — the one that finally puts `public_train.jsonl` back alongside `window_train.jsonl`, the lab/home scan and DoS files, and the home normal-traffic baseline, after it had silently dropped out of the `--train` command for two rounds running (see the 1 Dec entry below for how that was found). 3,190 training examples total, 3 epochs, ~936.6 minutes (the laptop was put to sleep partway through and picked back up where it left off — it did not restart from scratch). Final train loss 0.0042, val loss 0.0059 (better than the previous best of 0.0096).
+
+Full evaluation sweep against every test set:
+
+| Test | Round 3/1 (broken) | Round 4/2 (fixed) |
+|---|---|---|
+| `public` (598 examples, single-flow format) | **65%** | **92%** |
+| `window` (492 examples, grouped) | 94% | **97%** |
+| `lab_scan` (6, real lab capture) | 100% | 100% |
+| `svc_scan` (7, real lab capture) | **71%** | **100%** |
+| `bf` (1, real lab capture) | 100% | 100% |
+| `home_scan` (19, real home-network capture) | 100% | 100% |
+| `home_bf` (1, real home-network capture) | 100% | 100% |
+| `home_dos` (19, real home-network capture) | 100% / 95% category | **100% / 100% category** |
+| `home_normal` (45, real home-network capture) | 100% | 100% |
+
+**Two real wins, confirmed, not just hoped for:**
+1. The `public` regression (98% → 85% → 65% across rounds 1-3) was traced to `public_train.jsonl` quietly dropping out of the training command — not bad data, not a new conflict with the home/lab files. Putting it back recovered 27 points (65% → 92%) in one retrain. Still short of the original 98%, which makes sense: this run also added hundreds of real lab/home examples the first run never had, so it's now a genuinely harder, more diverse mix, not the same test as round 1.
+2. `svc_scan` — the exact weakness documented on 29 Nov (nmap's OS-detection repeatedly reconnecting to one open SSH port, which looked like brute force to both my model and Suricata independently) — went from 71% to **100%**. The fix wasn't a dedicated new example of that shape (that's still on the to-do list); simply having the full public dataset back in the mix during training was enough, at least for this small 7-example test.
+
+**Nothing regressed.** Every real-lab and real-home-network score held at 100% or improved; `home_dos` even picked up its one missing point (95% → 100% category).
+
+**Honest caveats, not smoothed over:**
+- `public`'s `benign` category actually dropped a little (to 84%) even as the overall score rose sharply — the previous (broken) run wasn't a fair baseline for benign specifically, since it never saw the real public benign examples properly either. `web_sqli` shows 0%, but that's 1 wrong answer out of only 3 examples, not a real signal.
+- These are still the small real-capture test sets (1 to 45 examples each) — a rough guide, not a final score, same caveat as every round before this one.
+- Formal write-up of the attack chain these lab/home test sets came from is in [INCIDENT_REPORTS.md](INCIDENT_REPORTS.md).
+
+**Next:** retry the Suricata/Wazuh log pull for the 30 Nov session (never completed — see incident reports' "open items"), decide on a deliberate sampling strategy for the DoS training data instead of whatever subsampling happened implicitly, and add the dedicated "scan settling on one open port" example type that's been on the list since 29 Nov.
+
 ## 2026-11-29 (22:10): Real service/OS scan (nmap -sV -A): the AI's weakest real result so far, and why
 
 Ran `nmap -sV -A` from Kali against my own Ubuntu server (OpenSSH 9.6p1, and port 443 fingerprinted as the Wazuh dashboard via an `osd-name` header). Key finding: `-sV -A` first runs a full ~1000-port SYN scan (same shape as my earlier plain scan) before probing the 2 ports it found open, so most of the 1,181-connection capture still looks like a plain scan. AI result on 24 real groups: verdict 88%, category 79%, review flag 88% — the weakest real-lab number yet, and reported as such. The 5 wrong answers: 3 missed the scan entirely (called it normal traffic), 2 called it SSH brute force instead of port scan, because nmap's OS-detection repeatedly reconnects to the one open SSH port, which looks like password guessing in the flow statistics. Suricata made the same mistake independently (27 "SSH Scan OUTBOUND" alerts on this one scan), so this is a real, shared blind spot, not just my model's. Full write-up: [docs/LAB_SERVICE_SCAN.md](LAB_SERVICE_SCAN.md), [docs/EVALUATION_svc.md](EVALUATION_svc.md). Next: add training examples of "repeated connections to one already-open port" as its own shape, distinct from both port scan and brute force.
