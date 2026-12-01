@@ -72,8 +72,35 @@ The difference between the two reports is the proof that the training worked.
 After downloading CIC-IDS2017 `MachineLearningCSV` (see PUBLIC_DATA_PLAN.md):
 ```
 py make_public_dataset.py --src "C:\Users\WelCome\Downloads\MachineLearningCSV.md5"
-py finetune.py --train data/finetune/train.jsonl data/finetune/public_train.jsonl --val data/finetune/val.jsonl data/finetune/public_val.jsonl
-py evaluate.py --test data/finetune/public_test.jsonl --tag public
-py evaluate.py --test data/finetune/test.jsonl --tag own
 ```
-Still one model: the public examples are added to the same training run. Report the two test sets separately.
+Still one model: the public examples are added to the same training run as everything else. Report each test set separately. See the checklist below — this file is the one place the full, current list of training files is kept.
+
+## THE FULL RETRAIN COMMAND (always use this list — do not drop a file)
+
+**What happened once (1 Dec 2026):** across two retraining rounds, `public_train.jsonl` quietly fell out of the `--train` list while window/lab/home files kept getting added. The model wasn't being shown the public single-flow format anymore, and its public-test score silently dropped round over round (98% -> 85% -> 65%) with nobody noticing until a dedicated public-test check was finally re-run. The data itself was fine; the training command just stopped including one file.
+
+**Lesson: every time a new real-capture or dataset file is added to this project, add it to the list below too, in the same edit.** Before running a retrain, check this list against what actually exists in `data/finetune/` and update both together.
+
+As of 1 Dec 2026, the full list is:
+```
+py finetune.py ^
+  --train data/finetune/train.jsonl data/finetune/window_train.jsonl data/finetune/public_train.jsonl ^
+          data/finetune/lab_scan_train.jsonl data/finetune/svc_scan_train.jsonl ^
+          data/finetune/home_scan_train.jsonl data/finetune/home_dos_train.jsonl data/finetune/home_normal_train.jsonl ^
+  --val data/finetune/val.jsonl data/finetune/window_val.jsonl data/finetune/public_val.jsonl
+```
+(`^` is the PowerShell/cmd line-continuation character — fine to paste as one line instead.)
+
+Matching evaluation sweep (one tag per test set, bump the version suffix each round):
+```
+py evaluate.py --test data/finetune/public_test.jsonl       --tag public_vN
+py evaluate.py --test data/finetune/window_test.jsonl        --tag window_vN
+py evaluate.py --test data/finetune/lab_scan_realtest.jsonl  --tag lab_scan_vN
+py evaluate.py --test data/finetune/svc_scan_realtest.jsonl  --tag svc_scan_vN
+py evaluate.py --test data/finetune/bf_real_test.jsonl       --tag bf_vN
+py evaluate.py --test data/finetune/home_scan_realtest.jsonl   --tag home_scan_vN
+py evaluate.py --test data/finetune/home_bf_realtest.jsonl     --tag home_bf_vN
+py evaluate.py --test data/finetune/home_dos_realtest.jsonl    --tag home_dos_vN
+py evaluate.py --test data/finetune/home_normal_realtest.jsonl --tag home_normal_vN
+```
+`public_test.jsonl` is the one that catches regressions others miss (it's the only single-flow-format test; everything else here is grouped-connection format) — never skip it, even when it feels like the "old" test.
