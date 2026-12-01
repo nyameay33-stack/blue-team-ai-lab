@@ -1,6 +1,8 @@
 # Fine-tuning the one model
 
-This is the single model of the project: **Qwen2.5-1.5B-Instruct** (Apache 2.0 license) fine-tuned with **LoRA** on the SOC dataset. LoRA trains a small add-on (the adapter, saved in `model/my_ai_lora/`) instead of changing all 1.5 billion numbers, which is why it fits on a laptop GPU with 8 GB.
+This is the single model of the project, named **Adwoa**: **Qwen2.5-1.5B-Instruct** (Apache 2.0 license) fine-tuned with **LoRA** on the SOC dataset. LoRA trains a small add-on (the adapter, saved in `model/adwoa_lora/`) instead of changing all 1.5 billion numbers, which is why it fits on a laptop GPU with 8 GB.
+
+> **Renamed 2 Dec 2026:** the adapter folder was `model/my_ai_lora/` up to and including the round-4 retrain (1 Dec 2026). It's now `model/adwoa_lora/`. Older entries in `docs/PROGRESS.md` that mention `my_ai_lora` are the historical record of what the folder was actually called at the time, and are left as written rather than edited to match the new name.
 
 ## What happens when you train
 1. `finetune.py` reads `data/finetune/train.jsonl` (question: a security event; answer: a JSON verdict with summary and recommended steps).

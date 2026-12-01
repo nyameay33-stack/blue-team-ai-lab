@@ -25,7 +25,7 @@ from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 BASE = "Qwen/Qwen2.5-1.5B-Instruct"
-ADAPTER = "model/my_ai_lora"
+ADAPTER = "model/adwoa_lora"
 SYSTEM_PROMPT = (
     "You are a blue team SOC assistant. Read the security event and answer with JSON "
     "only: verdict (normal, review or suspicious), category, severity (low, medium, "
@@ -33,7 +33,7 @@ SYSTEM_PROMPT = (
     "A human analyst reviews every answer and runs any step themselves."
 )
 
-app = FastAPI(title="my-ai SOC assistant")
+app = FastAPI(title="Adwoa - SOC assistant")
 _state = {}  # filled in on startup: tokenizer, model, device
 
 
@@ -99,9 +99,9 @@ def analyze(req: AnalyzeRequest):
 def form():
     # A plain test page, no JS framework, so it works with nothing installed but a browser.
     return """
-    <html><head><title>my-ai SOC assistant - test</title></head>
+    <html><head><title>Adwoa - SOC assistant test</title></head>
     <body style="font-family: sans-serif; max-width: 700px; margin: 40px auto;">
-      <h2>Paste a security event, see what the model says</h2>
+      <h2>Paste a security event, see what Adwoa says</h2>
       <form onsubmit="go(event)">
         <textarea id="event" rows="8" style="width:100%"
           placeholder="Source: Wazuh&#10;Agent: kali-soc-agent&#10;Window: 2026-12-02 10:00 (10 minutes)&#10;Alerts: 4&#10;..."></textarea>

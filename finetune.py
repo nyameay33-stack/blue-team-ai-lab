@@ -5,8 +5,8 @@ Run from the project folder (Windows):
     py finetune.py              # the real training run
 
 Reads  data/finetune/train.jsonl and val.jsonl (made by make_dataset.py)
-Writes model/my_ai_lora/ (the LoRA adapter = the part that is "my AI")
-       model/my_ai_lora/train_log.json
+Writes model/adwoa_lora/ (the LoRA adapter = the part that is "my AI", named Adwoa)
+       model/adwoa_lora/train_log.json
 Loss is computed only on the assistant answer, not on the question.
 """
 import argparse
@@ -74,7 +74,7 @@ def val_loss(model, data, pad_id, device, dtype):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
-    ap.add_argument("--out", default="model/my_ai_lora")
+    ap.add_argument("--out", default="model/adwoa_lora")
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--lr", type=float, default=2e-4)
     ap.add_argument("--batch", type=int, default=2)

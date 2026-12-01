@@ -1,13 +1,14 @@
-# A local API for the one model
+# A local API for the one model (Adwoa)
 
 Everything so far (`evaluate.py`, `finetune.py`) runs the model from a script you kick off by hand.
 `api.py` wraps the exact same loading and prompting logic in a small web server, so the model can be
 tested from a browser, curl, Postman, or eventually called by another program — the first step toward
 "my own server with an API" from the original project goals.
 
-**This is not a new or different model.** It loads `model/my_ai_lora` the same way `evaluate.py` does
+**This is not a new or different model.** It loads `model/adwoa_lora` the same way `evaluate.py` does
 (same base model, same adapter, same system prompt), so whatever `evaluate.py` proved on the test
-sets is what this API will say too.
+sets is what this API will say too. (The adapter folder was called `model/my_ai_lora` before 2 Dec
+2026 — same model, new name.)
 
 ## 1. Install (one-time)
 ```

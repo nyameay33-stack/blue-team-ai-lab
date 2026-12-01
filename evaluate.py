@@ -18,7 +18,7 @@ from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 BASE = "Qwen/Qwen2.5-1.5B-Instruct"
-ADAPTER = "model/my_ai_lora"
+ADAPTER = "model/adwoa_lora"
 
 
 def parse(text):
