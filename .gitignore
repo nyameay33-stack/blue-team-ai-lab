@@ -29,6 +29,8 @@ data/finetune/test.jsonl
 
 # Fine-tuned adapter and downloaded base model stay local (trained on real lab logs)
 model/my_ai_lora/
+model/adwoa_lora/
+adwoa_app/model/
 
 # Public dataset examples (CIC-IDS2017 derived) stay local
 data/finetune/public_*.jsonl

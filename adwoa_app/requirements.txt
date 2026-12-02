@@ -1,0 +1,8 @@
+# torch is installed separately by install.bat (it needs the right build for the machine's
+# hardware - CUDA for an NVIDIA GPU, plain CPU build otherwise). Everything else is here.
+transformers
+peft
+accelerate
+fastapi
+uvicorn
+pydantic
