@@ -2,6 +2,56 @@
 
 How the lab itself was built is in [LAB_SETUP.md](LAB_SETUP.md). This journal covers the AI project that sits on top of it.
 
+## 2026-12-03 (Dubai time): Suricata live on the real Windows laptop, watching the real Wi-Fi adapter
+
+Goal: get network-level detection (not just Wazuh's host-level events) flowing
+from the real laptop, so Adwoa eventually has live, real network traffic to
+train on alongside the host telemetry.
+
+**What went wrong, and the real causes (not guesses):**
+- Installing Npcap (the packet-capture driver Suricata needs on Windows) failed
+  with "Failed to release Npcap resources; files in use by: Wireshark.exe" —
+  Wireshark was holding the driver open. Fixed with
+  `Get-Process wireshark | Stop-Process -Force`, then the install went through.
+- Edited `suricata.yaml`'s `af-packet:` section to point at the `Wi-Fi` adapter
+  (took a few tries to get the line right — wrong word order, then a leftover
+  trailing value, then wrong capitalization — each verified by reading the file
+  back on disk with `Select-String`, not just trusting the editor). This turned
+  out to be a dead end: Suricata's own `--build-info` confirms
+  `AF_PACKET support: no` on Windows — that section is Linux-only. Harmless
+  that it's there, but it isn't what controls the interface on this build.
+- Running `suricata.exe -i Wi-Fi` consistently crashed with exit code
+  `-1073741819` (0xC0000005, access violation) right as it tried to open the
+  capture interface. Npcap driver health and DLLs were both confirmed fine
+  (`Get-Service npcap` → Running, `wpcap.dll` present in both expected
+  locations) — ruling those out pointed at the interface name itself. The
+  Windows-friendly adapter name (`Wi-Fi`) is not what Npcap exposes
+  internally; Suricata on Windows needs the actual Npcap device string, in the
+  form `\Device\NPF_{GUID}`, where the GUID is the adapter's
+  `InterfaceGuid` (from `Get-NetAdapter`).
+- Once Suricata was launched as
+  `.\suricata.exe -c suricata.yaml -i "\Device\NPF_{5ECA3D35-CEC0-4685-8C4C-2C8676AF71C1}"`,
+  it started cleanly: "Engine started", no crash. Confirmed it was actually
+  capturing real traffic (not just idling) by tailing `log\eve.json` and
+  seeing live DNS events with real timestamps and real destinations, tagged
+  with that same NPF device.
+- Saved a small `start-suricata.ps1` script in the Suricata install folder so
+  the long device-string command doesn't need to be retyped each time.
+
+**Result:** Suricata is running on the real Windows laptop, capturing on the
+real Wi-Fi adapter, logging real events to `eve.json`.
+
+**Honest gaps:** Suricata is currently running with only its bundled default
+protocol/decoder event rules — the Emerging Threats Open ruleset (the actual
+attack-signature rules) is not installed. No standalone `suricata-update.exe`
+was found in the install directory despite `--build-info` listing
+`suricata-update: yes`, so the install method for that ruleset still needs
+figuring out. Until it's in place, Suricata will log traffic metadata but
+won't raise alerts on most real attack signatures. The planned "brother's
+laptop attacks this laptop" training session can now proceed on the network
+side too, but ET rules should go in first so that session actually produces
+meaningful alert data instead of just flow logs.
+
 ## 2026-12-03 (Dubai time): Wazuh agent live on the real Windows laptop
 
 Goal: get real endpoint telemetry flowing from the actual laptop (not just the
