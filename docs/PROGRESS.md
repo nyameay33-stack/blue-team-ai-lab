@@ -2,6 +2,48 @@
 
 How the lab itself was built is in [LAB_SETUP.md](LAB_SETUP.md). This journal covers the AI project that sits on top of it.
 
+## 2026-12-03 (Dubai time): Adwoa is now a real installable app, end to end
+
+Renamed the adapter from `my_ai_lora` to `adwoa_lora` (code/docs only — old journal
+entries below keep the old name, see the rename note in [FINETUNE.md](FINETUNE.md)).
+
+Built a portable app around the model (`adwoa_app/`: `server.py`, `install.bat`,
+`run.bat`) instead of a plain dev-only API, after realizing the actual ask was
+"install Adwoa and run her on whichever machine" — not just a local test script.
+Windows was silently blocking common ports (`WinError 10013` on 8000 and 8080),
+so `server.py` now tries a short list of ports automatically instead of needing
+one picked by hand.
+
+Then went one step further and packaged it as a real Windows installer
+(`AdwoaSetup.exe`, built with Inno Setup from `adwoa_app/installer/AdwoaSetup.iss`,
+since this cloud environment can't cross-compile a Windows `.exe` itself — the
+`.iss` script was written here, compiled on the laptop with Inno Setup).
+
+**Tested today, on the real laptop, compiled and run by hand:**
+- `AdwoaSetup.exe` installed cleanly to `%userappdata%\Adwoa`, no admin rights,
+  created a desktop icon, and auto-ran the one-time setup.
+- Setup's GPU check (`where nvidia-smi`) wrongly reported "no GPU" on this
+  machine's own RTX 5050 — a real bug, not a GPU problem. Cause: Inno Setup
+  runs as a 32-bit process, and 32-bit processes on 64-bit Windows get
+  silently redirected away from `C:\Windows\System32\nvidia-smi.exe`. Confirmed
+  with a plain `nvidia-smi` in a normal Command Prompt (shows the RTX 5050 fine,
+  driver 616.56). Fixed `install.bat` to also check the Sysnative bypass path
+  and the NVIDIA install folder before falling back to CPU-only torch.
+- With the bug live, setup still did the right fallback thing: installed
+  CPU-only torch rather than failing, and said so plainly in the console.
+- Ran `run.bat` → Adwoa loaded on CPU, server started on port 8080, the web
+  page served correctly, and a pasted Wazuh-style port-scan event got back a
+  correct, sensible verdict: `category: port_scan`, `severity: medium`,
+  right likely cause, right recommended steps, `needs_human_review: true`
+  (appropriately — a port scan alone is ambiguous without more context).
+
+**Honest gaps, not yet done:** this run used the CPU build of torch (slower
+per answer) because of the GPU-detection bug above — re-running setup after
+the fix should get the CUDA build instead, not yet re-verified. The installer
+still needs Python already installed on the target machine and ~3GB of
+internet download for the base model on first run; it's not a single
+zero-dependency file yet.
+
 ## 2026-12-01 (Dubai time): Fixed the `public_train.jsonl` bug — round 4 retrain recovers the regression, and fixes the scan/brute-force confusion too
 
 Retrained with the corrected file list from [FINETUNE.md](FINETUNE.md) ("THE FULL RETRAIN COMMAND") — the one that finally puts `public_train.jsonl` back alongside `window_train.jsonl`, the lab/home scan and DoS files, and the home normal-traffic baseline, after it had silently dropped out of the `--train` command for two rounds running (see the 1 Dec entry below for how that was found). 3,190 training examples total, 3 epochs, ~936.6 minutes (the laptop was put to sleep partway through and picked back up where it left off — it did not restart from scratch). Final train loss 0.0042, val loss 0.0059 (better than the previous best of 0.0096).
