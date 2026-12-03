@@ -82,3 +82,33 @@ edited-after-the-fact run.
    (the Suricata watcher) correctly reporting "no new alerts this window" at the same
    time Wazuh's watcher was succeeding above - both pipelines running together,
    without interfering with each other.
+
+### 29 November 2026 - the real attack sessions that produced training/evaluation data
+
+These four are from the real attacks run against my own lab that day (see the
+matching journal entries above for full detail and honest limits on each result -
+these screenshots are evidence for those write-ups, not a replacement for them).
+
+6. **[The custom SYN-scan detection rule, loaded with 0 failures](images/2026-11-29_syn-scan-detection-rule.jpg)** -
+   `local.rules` on the Suricata VM: `alert tcp any any -> $HOME_NET any (msg:"LAB
+   Possible SYN port scan"; flags:S; threshold:type both, track by_src, count 20,
+   seconds 5; classtype:attempted-recon; sid:1000001; rev:1;)`, confirmed loaded by
+   Suricata's own log with "0 rules failed." This is the rule that fired at 14:06:02
+   UTC when Kali's `nmap -sS` scan hit the lab - see "Real SYN scan captured" below.
+7. **[The AI's result on the real SYN scan: 20 of 20](images/2026-11-29_syn-scan-ai-result-20of20.jpg)** -
+   the fine-tuned model, never shown this capture before, scored 100% on valid JSON,
+   verdict, category, and human-review flag across all 20 real groups made from that
+   scan. Honestly, this is one scan and an easy attack pattern - see "The AI
+   recognised the real lab scan" above for the stated limits.
+8. **[The AI's result on a real SSH brute-force attempt](images/2026-11-29_ssh-bruteforce-ai-result.jpg)** -
+   a password-guessing attack run with `hydra` from Kali against a throwaway account
+   on my own server, then the account removed. The model, never shown this capture,
+   got the verdict, category, severity, and recommended steps right. One real
+   example, not a statistic - see "Real SSH brute force caught by all three tools"
+   above.
+9. **[The AI's weakest real result: a full service/OS scan](images/2026-11-29_service-scan-ai-result.jpg)** -
+   `nmap -sV -A` against my own server scored only 88% verdict / 79% category / 88%
+   review-flag on 24 real groups - the lowest real-lab score so far, and published
+   as such. The cause (nmap's OS-detection probes look like SSH brute force in the
+   flow statistics, and Suricata made the same mistake independently) is explained in
+   "Real service/OS scan" above.
