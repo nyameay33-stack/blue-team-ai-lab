@@ -2,6 +2,43 @@
 
 How the lab itself was built is in [LAB_SETUP.md](LAB_SETUP.md). This journal covers the AI project that sits on top of it.
 
+## 2026-12-03 (Dubai time): Wazuh agent live on the real Windows laptop
+
+Goal: get real endpoint telemetry flowing from the actual laptop (not just the
+Kali/Ubuntu lab VMs) so Adwoa eventually has live Windows events to train on,
+not just the public/lab/home datasets already in the pipeline.
+
+**What went wrong, and the real causes (not guesses):**
+- The Ubuntu manager VM wasn't running, so the dashboard (`https://192.168.56.10`)
+  wouldn't load at all. Also hit a kernel `watchdog: BUG: soft lockup` on that VM
+  shortly after starting it, consistent with CPU/resource contention from
+  everything else running on the laptop at the same time (Adwoa's CPU install,
+  VS Code, browser, other apps). Once services (`wazuh-manager`, `wazuh-dashboard`)
+  were confirmed `active (running)` via `systemctl status`, the dashboard loaded fine.
+- First silent-install attempt via the dashboard's "Deploy new agent" wizard
+  (`msiexec.exe /i ... /q WAZUH_MANAGER=... WAZUH_AGENT_NAME=...`) failed with
+  `Error 1316: The specified account already exists` and MSI return code 1603 —
+  leftover debris from an earlier, never-finished install attempt through the
+  separate "Wazuh Agent Manager" GUI tool (the one that showed "Auth key not
+  imported"). Fixed by uninstalling the stale app entry and removing the leftover
+  `ossec-agent` folders, then re-running the same install command, which this
+  time returned status 0 (success).
+- Confirming the install was its own small detour: assumed the Windows service
+  would be named `wazuh-agent` (that's the Linux daemon name) and spent a few
+  checks on a service that didn't exist by that name. The real Windows service
+  name is `WazuhSvc` (display name "Wazuh"). Once `Start-Service -Name WazuhSvc`
+  was run, the dashboard's Agents Summary showed `windows-laptop` as **Active**.
+
+**Result:** `windows-laptop` now shows Active in the Wazuh dashboard. First
+24-hour alert count jumped to 350 medium-severity — expected, not a compromise:
+Wazuh runs an initial File Integrity Monitoring/configuration baseline scan on
+first enrollment, which always produces a burst of alerts that settles down.
+
+**Honest gaps:** Suricata not yet installed on this laptop (next step). The
+planned "brother's laptop attacks this laptop" training session is still
+waiting on that. Whether the one existing Kali/Ubuntu VM agent shown as
+Disconnected needs re-enrolling too hasn't been checked yet.
+
 ## 2026-12-03 (Dubai time): Adwoa is now a real installable app, end to end
 
 Renamed the adapter from `my_ai_lora` to `adwoa_lora` (code/docs only — old journal
