@@ -45,3 +45,4 @@ data/finetune/svc_*.jsonl
 data/finetune/bf_*.jsonl
 data/finetune/home_*.jsonl
 data/finetune/segments_out/
+adwoa_app/installer/Output/
