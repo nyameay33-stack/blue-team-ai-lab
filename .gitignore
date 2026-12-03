@@ -46,3 +46,10 @@ data/finetune/bf_*.jsonl
 data/finetune/home_*.jsonl
 data/finetune/segments_out/
 adwoa_app/installer/Output/
+
+# Live-feed pipeline: the signing key and runtime state are per-machine secrets,
+# and the live results file is real lab output, not curated training data.
+adwoa_app/feed_signing.key
+adwoa_app/.port
+adwoa_app/live_feed_results.jsonl
+adwoa_app/feed_watcher_state.json

@@ -2,6 +2,54 @@
 
 How the lab itself was built is in [LAB_SETUP.md](LAB_SETUP.md). This journal covers the AI project that sits on top of it.
 
+## 2026-12-03 (Dubai time): Built the signed live-feed pipeline (Suricata -> Adwoa), dropped n8n
+
+**Goal:** get Suricata's live alerts flowing into Adwoa automatically, with a hard
+requirement I set myself: Adwoa must only ever act on a log batch that carries my
+own key signature, so nobody (and nothing) can hand her fake "instructions" dressed
+up as log content and have her treat them as real.
+
+**What changed first:** I'd planned to use n8n as the middleman (a key-signed workflow
+between the logs and Adwoa) but had actually abandoned that setup last month in favor
+of working directly with Claude. Checking the laptop confirmed it: no n8n process on
+its default port 5678, no n8n install under Program Files, and the "Connect n8n"
+screen I'd found was Claude's own n8n connector, not anything pointing at a running
+instance of mine. Separately, `nod.n8n.io` turned out to be a different product
+("Nod," a research-preview personal agent) by the same company - easy to confuse with
+n8n itself, not related to this pipeline. Decision: skip the n8n middleman entirely
+and build the signing directly into Adwoa's own server, since that's one less moving
+part (and no account/credits needed either).
+
+**What I built, in `adwoa_app/`:**
+- `server.py`: generates a random 32-byte signing key on first run
+  (`feed_signing.key`, gitignored - per-machine secret, never pushed) and adds a
+  `/feed` endpoint. That endpoint checks the `X-Signature` header (HMAC-SHA256 over
+  the raw request body) *before* it even parses the body as JSON - a forged or
+  missing signature gets a flat 401 and nothing is read. Also writes the port it
+  picked to `.port` so other scripts on the same machine don't have to guess it.
+- `feed_watcher.py`: tails Suricata's `eve.json`, remembers its read position
+  (`feed_watcher_state.json`, gitignored) so restarts don't resend old data, batches
+  new alerts every 2 minutes into the same `Source: ... / Window: ... / Alerts: N /
+  Top signatures: ...` shape Adwoa was actually trained on (not raw per-line noise),
+  signs that batch with the shared key, and posts it to `/feed`. Verdicts get
+  appended to `live_feed_results.jsonl` (gitignored - real live output, not curated
+  training data).
+
+**Verified before pushing:** wrote a standalone test of the exact signature-check
+function with three cases - correctly signed (accepted), signed-then-tampered body
+(rejected), and signed-with-the-wrong-key (rejected) - all three behaved correctly.
+This checks the cryptographic logic only; I have not yet run the full pipeline live
+against real Suricata traffic on the laptop (that's the next step, and I'll report
+honestly if it doesn't work end-to-end on the first try).
+
+**Known gap, stated honestly:** this only wires in Suricata so far. Wazuh's alerts
+live on the Ubuntu VM (manager), not the Windows laptop where Adwoa runs, so feeding
+those in live needs either a way to read them across machines or a second watcher
+script running on the VM side pointed at this same signed `/feed` endpoint over the
+network - not yet built, and worth deciding deliberately (opening Adwoa's endpoint
+beyond localhost raises its own questions about who else could reach it, signature or
+not) rather than rushing it in.
+
 ## 2026-12-03 (Dubai time): Found and fixed a second, separate CPU-only Adwoa install
 
 After fixing the GPU bug in `install.bat` and verifying it on the dev copy
