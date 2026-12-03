@@ -112,3 +112,25 @@ these screenshots are evidence for those write-ups, not a replacement for them).
    as such. The cause (nmap's OS-detection probes look like SSH brute force in the
    flow statistics, and Suricata made the same mistake independently) is explained in
    "Real service/OS scan" above.
+10. **[The first scan - no alert raised, an honest negative result](images/2026-11-29_first-scan-no-alert.jpg)** -
+    `nmap -sS -p 1-1000` run from Kali against my own lab host, before Suricata's
+    `EXTERNAL_NET` fix and the custom rule even existed. Port 22 (ssh) and 443
+    (https) open, 998 closed - and it raised **no alert at all**. This is the
+    honest starting point in "Updates, first Kali scan and getting Suricata to
+    alert" above, published as-is rather than skipped because it looks like
+    nothing happened.
+11. **[The first alert the lab ever produced - informational, not an attack](images/2026-11-29_first-dhcp-informational-alert.jpg)** -
+    `"ET INFO Possible Kali Linux hostname in DHCP Request Packet"`, pulled straight
+    from Suricata's `eve.json` over SSH. It fired before any attack rule was written -
+    just Kali's own DHCP request being noticed. Context for the custom rule that
+    came next.
+12. **[The historic first-detected attack: 05:21:57 UTC](images/2026-11-29_first-detected-attack-synscan.jpg)** -
+    the custom `"LAB Possible SYN port scan"` rule firing for the real first time,
+    timestamp `2026-11-29T05:21:57` - the exact moment this lab went from "silently
+    scanned" to "a rule actually caught it," described in "Updates, first Kali scan
+    and getting Suricata to alert" above.
+13. **[Service/OS scan: the two alerts it actually triggered](images/2026-11-29_service-scan-subalerts.jpg)** -
+    `nmap -sV -A` producing `"ET SCAN Potential SSH Scan OUTBOUND"` (05:34:58 UTC)
+    and `"SURICATA HTTP invalid content length field in request"` (05:35:04 UTC) -
+    the same scan whose AI evaluation result (88% verdict / 79% category) is
+    screenshot 9 above.
