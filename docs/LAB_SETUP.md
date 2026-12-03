@@ -51,4 +51,34 @@ TODO: add a network diagram (draw.io) showing how the machines connect.
 See the troubleshooting table in [PROGRESS.md](PROGRESS.md).
 
 ## Screenshots
-TODO: add screenshots to `docs/images/`. Hide passwords and any public IP addresses first.
+All IP addresses are blacked out before anything here is published, per the rule above.
+
+These five are from 3 December 2026, the day the Wazuh side of the signed live-feed
+pipeline (see the "Built the signed live-feed pipeline" entries in
+[PROGRESS.md](PROGRESS.md)) was deployed and actually verified end to end for the
+first time, including a real bug found and fixed along the way - not a clean,
+edited-after-the-fact run.
+
+1. **[One-off SSH timeout](images/2026-12-03_wazuh-watcher-ssh-timeout.jpg)** -
+   `wazuh_feed_watcher.py`'s very first attempt to reach the Wazuh VM over SSH timed
+   out after 10 seconds. Turned out to be transient, not a real fault - see the next
+   screenshot.
+2. **[Manual SSH check, then restart](images/2026-12-03_manual-ssh-check-and-restart.jpg)** -
+   running the exact same SSH command by hand, right after the timeout, returned the
+   file size instantly (`1556871`) with no password prompt - confirming the VM, the
+   dedicated SSH key, and the `alerts.json` permission fix were all genuinely fine.
+   The watcher was then restarted.
+3. **[The real bug, in Adwoa's own log](images/2026-12-03_signing-key-bug-401s.jpg)** -
+   every single `POST /feed` request was rejected with `401 Unauthorized`, consistently,
+   not intermittently. Traced to a real bug in `server.py`: the signing key was
+   hex-decoded correctly only on Adwoa's very first-ever boot; every restart after
+   that silently loaded the wrong key. Fixed in `server.py` (commit `f4dedba`).
+4. **[Wazuh pipeline verified, after the fix](images/2026-12-03_wazuh-pipeline-verified.jpg)** -
+   `wazuh_feed_watcher.py` pulled 130 real alerts from the VM over SSH, signed them,
+   and Adwoa accepted them and returned a verdict (`['normal']`) - the first real,
+   end-to-end success for the Wazuh side of the pipeline.
+5. **[Suricata's side, quiet and correct, right alongside it](images/2026-12-03_suricata-side-quiet-after-fix.jpg)** -
+   confirms the same signing-key fix was deployed, and shows `feed_watcher.py`
+   (the Suricata watcher) correctly reporting "no new alerts this window" at the same
+   time Wazuh's watcher was succeeding above - both pipelines running together,
+   without interfering with each other.
