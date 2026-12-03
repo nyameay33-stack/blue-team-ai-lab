@@ -41,16 +41,39 @@ train on alongside the host telemetry.
 **Result:** Suricata is running on the real Windows laptop, capturing on the
 real Wi-Fi adapter, logging real events to `eve.json`.
 
-**Honest gaps:** Suricata is currently running with only its bundled default
-protocol/decoder event rules — the Emerging Threats Open ruleset (the actual
-attack-signature rules) is not installed. No standalone `suricata-update.exe`
-was found in the install directory despite `--build-info` listing
-`suricata-update: yes`, so the install method for that ruleset still needs
-figuring out. Until it's in place, Suricata will log traffic metadata but
-won't raise alerts on most real attack signatures. The planned "brother's
-laptop attacks this laptop" training session can now proceed on the network
-side too, but ET rules should go in first so that session actually produces
-meaningful alert data instead of just flow logs.
+**Follow-up the same day: installed the actual Emerging Threats Open ruleset.**
+`suricata-update` (Suricata's own rule-updater tool) is not reliably supported
+on Windows — it's Python-based and has a known, unresolved file-locking bug on
+Windows (`[Errno 13] Permission denied`) that the Suricata community itself
+hasn't fixed. Rather than fight that, downloaded the ET Open ruleset directly
+from `https://rules.emergingthreats.net/open/suricata-8.0.8/emerging-all.rules.tar.gz`
+(exact version match on the first try) and extracted it with Windows' built-in
+`tar`, avoiding the Python tool entirely. That tarball is the single-combined-file
+variant (one `emerging-all.rules`, not 47 separate category files), so
+`suricata.yaml`'s `rule-files:` list — which still had the 47 old filenames
+from the default install, none of which existed — was rewritten to just
+`- emerging-all.rules`, backing up the original file first.
+
+Restarting Suricata with the real ruleset loaded confirmed via
+`log\suricata.log`: **"1 rule files processed. 51834 rules successfully
+loaded, 9 rules failed, 0 rules skipped."** The 9 failures are all the same
+known, harmless cause — a handful of ET rules use a `file.magic` keyword that
+needs the `libmagic` library, which this Windows build of Suricata doesn't
+have compiled in. Everything else loaded clean.
+
+**Result:** Suricata is running on the real Windows laptop, on the real Wi-Fi
+adapter, with the actual Emerging Threats Open signature set loaded
+(51,834 rules) — not just default decoder events. It's genuinely positioned
+to raise real attack-signature alerts now, not just log traffic metadata.
+
+**Honest gaps:** The 9 failed `file.magic` rules mean a small number of
+archive-based exploit detections (zip-slip, a 7-Zip CVE) won't fire on this
+build — low-impact, not a blocker. The ET ruleset will go stale over time
+since there's no working auto-update path on Windows yet; re-running the same
+manual download-and-swap process periodically is the fallback until/unless
+`suricata-update` becomes usable here. The planned "brother's laptop attacks
+this laptop" training session can now proceed with both Wazuh (host) and
+Suricata (network, with real signatures) live and capturing.
 
 ## 2026-12-03 (Dubai time): Wazuh agent live on the real Windows laptop
 
