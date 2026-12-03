@@ -2,6 +2,34 @@
 
 How the lab itself was built is in [LAB_SETUP.md](LAB_SETUP.md). This journal covers the AI project that sits on top of it.
 
+## 2026-12-03 (Dubai time): Signed live-feed pipeline verified running, end to end, on the real laptop
+
+**Verified today, on the actual laptop (not just the sandbox-run unit test from earlier):**
+ran Suricata, Adwoa's updated `server.py`, and `feed_watcher.py` together for real. Confirmed:
+- `server.py` generated `feed_signing.key` on first launch, as designed.
+- `feed_watcher.py` tailed the real `eve.json`, found 5 real alerts (genuine DNS lookups to
+  `lovable.dev` and `githubusercontent.com` made by this machine), signed them, and posted
+  to `/feed`.
+- Adwoa accepted the signed batch (`POST /feed 200 OK` in the server log), ran it through
+  the model, and returned a sensible verdict (`normal`/`info_change`, flagged the source IP
+  to check) - logged to `live_feed_results.jsonl`.
+- After that, with Suricata genuinely running (confirmed via `Get-Process suricata`) but the
+  network quiet, `feed_watcher.py` correctly printed "no new alerts this window" every 2
+  minutes instead of sending empty or fabricated batches - the right behavior, not a bug.
+
+**Honestly unresolved from today:** Suricata was found not running at one point (process
+list came back empty) even though `eve.json` had just-captured real alerts in it - almost
+certainly because it had been started earlier in the session and had already stopped by the
+time it was checked, not because Adwoa or the watcher did anything wrong. Worth setting
+Suricata up to run persistently (a scheduled task or service) rather than relying on someone
+remembering to start it by hand in a window, before relying on this for a real training
+session.
+
+**Next (planned for Sunday, 2026-12-06):** generate real attack traffic against the lab
+(from the Kali VM / brother's laptop, consistent with the lab's safe scope - own devices
+only) with the full pipeline running, and use the live, signed verdicts Adwoa produces as
+genuine training/evaluation material - not synthetic examples.
+
 ## 2026-12-03 (Dubai time): Built the signed live-feed pipeline (Suricata -> Adwoa), dropped n8n
 
 **Goal:** get Suricata's live alerts flowing into Adwoa automatically, with a hard
