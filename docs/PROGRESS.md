@@ -2,6 +2,27 @@
 
 How the lab itself was built is in [LAB_SETUP.md](LAB_SETUP.md). This journal covers the AI project that sits on top of it.
 
+## 2026-12-03 (Dubai time): Wazuh side's two blockers cleared - ready to test Sunday
+
+Followup to the entry below. Did the one-time setup live, same evening:
+1. Generated a dedicated key-only SSH credential (`~/.ssh/wazuh_pull`, no passphrase)
+   on the laptop and authorized it on `ubuntu-soc-server` - confirmed working (no
+   password prompt at all for a plain SSH command).
+2. `sudo usermod -aG wazuh kwaku-oteng` on the VM (typed interactively, with `ssh -t`
+   so sudo could actually show its password prompt - a plain non-interactive `ssh
+   user@host "sudo ..."` fails with "a terminal is required to read the password"),
+   then rebooted the VM for the new group membership to take effect.
+
+**Verified after reboot:** `ssh -i wazuh_pull kwaku-oteng@192.168.56.10 "head -c 1
+/var/ossec/logs/alerts/alerts.json"` printed `{` instead of "Permission denied" - the
+file is now readable with no sudo needed. Filled in `VM_USER = "kwaku-oteng"` in
+`wazuh_feed_watcher.py` (previously a placeholder).
+
+**Still true, honestly:** the script itself has not been run yet - only the
+connectivity and permissions it depends on have been confirmed. Actually running
+`wazuh_feed_watcher.py` against live Wazuh alerts, the same way the Suricata side was
+confirmed today, is still the Sunday task, alongside generating real attack traffic.
+
 ## 2026-12-03 (Dubai time): Wazuh side of the live feed built, not yet verified
 
 Wrote `adwoa_app/wazuh_feed_watcher.py`, the Wazuh counterpart to `feed_watcher.py`.

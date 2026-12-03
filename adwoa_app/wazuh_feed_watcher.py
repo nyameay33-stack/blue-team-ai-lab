@@ -48,7 +48,7 @@ STATE_FILE = HERE / "wazuh_watcher_state.json"
 WINDOW_SECONDS = 120
 
 VM_HOST = "192.168.56.10"          # ubuntu-soc-server, per docs/LAB_SETUP.md
-VM_USER = "CHANGE_ME"              # <-- fill in your SSH username on the VM
+VM_USER = "kwaku-oteng"            # confirmed working over the dedicated SSH key, 2026-12-03
 SSH_KEY = str(Path.home() / ".ssh" / "wazuh_pull")
 ALERTS_PATH = "/var/ossec/logs/alerts/alerts.json"
 
