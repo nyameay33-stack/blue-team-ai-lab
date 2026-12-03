@@ -53,3 +53,4 @@ adwoa_app/feed_signing.key
 adwoa_app/.port
 adwoa_app/live_feed_results.jsonl
 adwoa_app/feed_watcher_state.json
+adwoa_app/wazuh_watcher_state.json

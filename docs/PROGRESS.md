@@ -2,6 +2,33 @@
 
 How the lab itself was built is in [LAB_SETUP.md](LAB_SETUP.md). This journal covers the AI project that sits on top of it.
 
+## 2026-12-03 (Dubai time): Wazuh side of the live feed built, not yet verified
+
+Wrote `adwoa_app/wazuh_feed_watcher.py`, the Wazuh counterpart to `feed_watcher.py`.
+Same signing scheme, same `/feed` endpoint, different source: this one pulls new
+alerts from `ubuntu-soc-server` (192.168.56.10) over SSH instead of reading a local
+file, since Wazuh's manager and its `alerts.json` live on that VM, not the Windows
+laptop where Adwoa runs.
+
+**Honestly, this is built but not tested yet - two real blockers, both on my end to
+respect, not code bugs:**
+1. I don't type passwords on the laptop owner's behalf, and this VM is currently
+   SSH-password-only. The script is written to use a dedicated SSH key instead
+   (`~/.ssh/wazuh_pull`, generated and authorized by hand, once - instructions are in
+   the script's own docstring), so the watcher can run unattended afterward without
+   ever prompting for a password every 2 minutes. That one-time key setup hasn't been
+   done yet.
+2. `alerts.json` was noted back on 28 Nov as `Permission denied` for a plain login
+   (it belongs to the `wazuh` user) - never confirmed fixed. The script deliberately
+   does not attempt `sudo` itself (same reasoning: unattended + password don't mix),
+   so this needs the VM side sorted first too (most likely: add the SSH user to the
+   `wazuh` group).
+
+**Next:** do the one-time key setup and the permission check, then actually run
+`wazuh_feed_watcher.py` against real Wazuh alerts and confirm it end to end the same
+way the Suricata side already was today - planned for Sunday alongside the live
+attack-traffic session.
+
 ## 2026-12-03 (Dubai time): Signed live-feed pipeline verified running, end to end, on the real laptop
 
 **Verified today, on the actual laptop (not just the sandbox-run unit test from earlier):**
