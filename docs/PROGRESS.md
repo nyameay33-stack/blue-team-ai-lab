@@ -2,6 +2,41 @@
 
 How the lab itself was built is in [LAB_SETUP.md](LAB_SETUP.md). This journal covers the AI project that sits on top of it.
 
+## 2026-12-03 (Dubai time): Adwoa's real install on the real laptop never actually happened before today
+
+Goal: confirm Adwoa is actually using the laptop's RTX 5050 GPU, after
+fixing the `install.bat` GPU-detection bug earlier today.
+
+**What went wrong, and the real cause (not a guess):** Checking this
+surfaced something bigger than the GPU question — there was no `.venv`
+folder at all in `C:\Users\WelCome\Desktop\my-ai\my-ai\adwoa_app`. The
+earlier "end-to-end test" that confirmed the GPU-detection fix worked must
+have run against a different, separate test copy of the app — not this
+real, synced folder. So Adwoa had never actually been installed here; there
+was nothing to "fix" the torch build of, because nothing had been installed
+yet.
+
+A side issue along the way: activating a Python venv via `.venv\Scripts\activate.bat`
+from an interactive PowerShell prompt does not work the way it does from a
+`.bat`-launched `cmd.exe` session (like `run.bat` itself) — it spawns a
+separate `cmd.exe` child process whose environment changes don't propagate
+back to the parent PowerShell. A `pip install` run that way silently installs
+into the system Python instead of the venv. Confirmed by checking
+`pip`'s own install-path output. Worked around by calling the venv's
+`python.exe` directly by full path instead of relying on activation.
+
+**Result:** Ran `install.bat` for real in the actual app folder. GPU
+detection correctly printed "NVIDIA GPU detected - installing the CUDA
+build of torch" (confirming the earlier `install.bat` fix works end to end,
+not just in isolation). Setup completed clean. Verified directly against
+the venv's own `python.exe` (not system Python, not an assumption):
+`CUDA available: True`, `Device: NVIDIA GeForce RTX 5050 Laptop GPU`.
+
+**Honest gaps:** Worth remembering for next time on a fresh machine: always
+verify by calling the venv's `python.exe` directly, not by activating in
+PowerShell — that silent-wrong-Python failure mode is easy to miss since
+pip still appears to succeed.
+
 ## 2026-12-03 (Dubai time): Suricata live on the real Windows laptop, watching the real Wi-Fi adapter
 
 Goal: get network-level detection (not just Wazuh's host-level events) flowing
