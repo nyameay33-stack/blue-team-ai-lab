@@ -45,7 +45,7 @@ HERE = Path(__file__).resolve().parent
 SIGNING_KEY_FILE = HERE / "feed_signing.key"
 PORT_FILE = HERE / ".port"
 STATE_FILE = HERE / "wazuh_watcher_state.json"
-WINDOW_SECONDS = 120
+WINDOW_SECONDS = 180  # staggered from Suricata's 120s so the two watchers rarely post at the same instant
 
 VM_HOST = "192.168.56.10"          # ubuntu-soc-server, per docs/LAB_SETUP.md
 VM_USER = "kwaku-oteng"            # confirmed working over the dedicated SSH key, 2026-12-03
