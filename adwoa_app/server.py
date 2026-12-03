@@ -51,7 +51,11 @@ SIGNING_KEY_FILE = HERE / "feed_signing.key"
 
 def load_or_create_signing_key() -> bytes:
     if SIGNING_KEY_FILE.exists():
-        return SIGNING_KEY_FILE.read_bytes().strip()
+        # The file stores the key as hex TEXT (written below as key.hex()), so it must be
+        # hex-decoded back to raw bytes here too - read_bytes() alone would load the literal
+        # hex characters as if they were the key, which silently breaks every signature check
+        # on every restart after the first (the bug that caused the 2026-12-03 401s).
+        return bytes.fromhex(SIGNING_KEY_FILE.read_text().strip())
     key = secrets.token_bytes(32)
     SIGNING_KEY_FILE.write_bytes(key.hex().encode())
     print(f"[feed] Generated a new signing key at {SIGNING_KEY_FILE}")
