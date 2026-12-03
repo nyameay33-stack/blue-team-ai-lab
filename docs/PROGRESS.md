@@ -2,6 +2,31 @@
 
 How the lab itself was built is in [LAB_SETUP.md](LAB_SETUP.md). This journal covers the AI project that sits on top of it.
 
+## 2026-12-03 (Dubai time): Found and fixed a second, separate CPU-only Adwoa install
+
+After fixing the GPU bug in `install.bat` and verifying it on the dev copy
+(`Desktop\my-ai\my-ai\adwoa_app`), actually launching Adwoa the normal way —
+via the Desktop shortcut — showed "No GPU found" at startup. That shortcut
+points at `C:\Users\WelCome\AppData\Roaming\Adwoa`, the separate copy the
+Inno Setup installer actually sets up (per `AdwoaSetup.iss`,
+`DefaultDirName={userappdata}\Adwoa`). It had been installed before today's
+`install.bat` fix existed, so it still had the old CPU-only torch — fixing
+the dev copy never touched this one.
+
+Fixed the same way: uninstalled torch inside that install's own venv
+(`AppData\Roaming\Adwoa\.venv\Scripts\python.exe`) and reinstalled the CUDA
+build directly. Confirmed `torch.cuda.is_available()` returns `True` there,
+then launched Adwoa for real (not just a Python one-liner) and watched the
+actual startup log: **"Loading Adwoa on cuda (torch.bfloat16)..."**, weights
+loaded in 3 seconds at 111.55 it/s — versus the earlier CPU run at 51.25 it/s
+over roughly 6 seconds. Real, visible speed difference, not just a flag.
+
+**Honest gap:** This is now two separate Adwoa installs on one laptop (the
+dev folder and the installed app), each with its own venv that needs fixing
+independently — easy to forget the second one exists next time something
+changes. Worth deciding later whether to keep both or retire the dev-folder
+copy now that the installer works.
+
 ## 2026-12-03 (Dubai time): Adwoa's real install on the real laptop never actually happened before today
 
 Goal: confirm Adwoa is actually using the laptop's RTX 5050 GPU, after
