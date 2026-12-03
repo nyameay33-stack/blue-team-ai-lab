@@ -2,6 +2,46 @@
 
 How the lab itself was built is in [LAB_SETUP.md](LAB_SETUP.md). This journal covers the AI project that sits on top of it.
 
+## 2026-12-03 (Dubai time): Wazuh side verified end to end - and a real signing-key bug found and fixed along the way
+
+Followup to the two entries below. Did the actual run tonight, not Sunday - both
+blockers were clear so there was no reason to wait.
+
+**Verified, for real, on the laptop:** started Adwoa and both watchers
+(`feed_watcher.py` for Suricata, `wazuh_feed_watcher.py` for Wazuh) together.
+`wazuh_feed_watcher.py` pulled real alerts from `ubuntu-soc-server` over SSH with the
+dedicated key, no password prompt, batched them, signed them, and posted to `/feed`.
+Adwoa accepted a batch of 130 real Wazuh alerts and returned a verdict
+(`['normal']`), logged like every other feed result. Suricata's side stayed correctly
+quiet in parallel ("no new alerts this window"). Both pipelines are now proven live,
+side by side, not just unit-tested.
+
+**Honestly, it took longer than it should have, and the real cause was a genuine bug
+in my own code, not a laptop/VM problem:**
+- First attempt: `401 Unauthorized` on every single `/feed` POST, consistently, not a
+  one-off. Traced it to `load_or_create_signing_key()` in `server.py`: the branch for
+  "key file already exists" (every restart after the very first one ever) returned
+  the raw file bytes without hex-decoding them, while the "generate a new key" branch
+  (and both watcher scripts, correctly, every time) decoded the hex text back to the
+  real 32-byte key. So Adwoa's in-memory signing key was silently wrong on every
+  restart after the first - meaning the live-feed pipeline could only ever have
+  worked by accident, the one time Adwoa happened to be on its first-ever boot. Fixed
+  by making both branches decode the same way. This was a real correctness bug, not a
+  one-off glitch, and it would have kept failing silently forever without being
+  caught here.
+- Also hit, along the way, and worth being honest about: a stale/browser-cached ZIP
+  download from GitHub that didn't actually contain the latest commit despite the
+  page showing it; Windows auto-renaming a freshly extracted folder to add " - Copy"
+  because an old one with the same name still existed; one single SSH timeout to the
+  VM that turned out to be a one-off (a direct retry worked instantly); and Adwoa's
+  server simply not being open at one point, which looked like a pipeline bug but
+  wasn't one.
+
+**Next:** the planned Sunday (2026-12-06) session - generate real attack traffic from
+the Kali VM / brother's laptop against the lab (own devices only, per the lab's safe
+scope) with both pipelines running, and use the live, signed verdicts as genuine
+training/evaluation material.
+
 ## 2026-12-03 (Dubai time): Wazuh side's two blockers cleared - ready to test Sunday
 
 Followup to the entry below. Did the one-time setup live, same evening:
