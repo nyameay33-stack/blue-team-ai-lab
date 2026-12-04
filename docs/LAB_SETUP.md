@@ -9,35 +9,44 @@ A Windows laptop runs VirtualBox. Inside it:
 
 | Machine | Role | Tools |
 |---|---|---|
-| ubuntu-soc-server | Monitoring server | Ubuntu Server 24.04, Wazuh 4.14 (manager, indexer, dashboard on one VM) |
+| ubuntu-soc-server | Monitoring server | Ubuntu Server 24.04, Wazuh 4.14 (manager, indexer, dashboard on one VM), Suricata with the Emerging Threats Open ruleset |
 | Kali Linux | Test and attack machine, used only against my own lab | Kali 2026.3 |
-| TODO machine | Log search and dashboards | Splunk |
-| TODO machine | Network monitoring of my own network | Suricata |
+| TODO machine | Log search and dashboards | Splunk - not yet documented here, lowest priority right now |
 
-TODO: add a network diagram (draw.io) showing how the machines connect.
+**Network layout** (no drawn diagram yet, but the real adapters are documented): each VM has two network adapters -
+a NAT adapter for internet access (`ubuntu-soc-server` at `10.0.2.15`, Kali's `eth0` also `10.0.2.15`), and a
+VirtualBox **host-only** adapter for lab traffic between the VMs (`ubuntu-soc-server`'s `enp0s8` at `192.168.56.10`,
+Kali's `eth1` at `192.168.56.101`). Suricata watches the host-only adapter only, so traffic over the NAT adapter
+(for example my own SSH sessions in from Windows) isn't something it sees. A host port-forward (host `2222` to
+guest `22`) lets me use SSH/SCP from Windows without being on the host-only network myself.
 
 ## 1. VirtualBox and virtual machines
 - Created two VMs: `ubuntu-soc-server` and a Kali Linux VM.
 - Took snapshots as restore points. Example: `Ubuntu-SOC-Before-Wazuh-Installation`, taken before installing Wazuh, so I can roll back if something breaks.
 - Networking: the VM has internet through NAT. I added a port forward (host 2222 to guest 22) so I can use SSH and SCP from Windows.
-- The Wazuh dashboard opens from my laptop at `https://192.168.56.10` (looks like a VirtualBox host-only network). TODO: confirm the adapter setup.
+- The Wazuh dashboard opens from my laptop at `https://192.168.56.10` - that's the VirtualBox host-only adapter (`enp0s8`), confirmed below.
 
 ## 2. Wazuh (SIEM and host monitoring)
 - Installed on `ubuntu-soc-server`. All components run on the same VM.
 - Alerts are stored in `/var/ossec/logs/alerts/alerts.json` and viewed in the dashboard under **Threat Hunting**.
-- TODO: how I installed it (commands or guide used) and what I enrolled as agents.
+- Agents enrolled: `ubuntu-soc-server` and `kali-soc-agent`.
+- TODO: how I installed it (exact commands or guide used) - I didn't keep a record of this at the time.
 - What I see: authentication failures and successes, sudo usage, SSH logins, MITRE ATT&CK mapping.
 
 ## 3. Splunk
-- TODO: where it is installed, how data gets into it, and what I search for.
+- TODO: not set up/documented yet. Lowest priority right now - Wazuh and Suricata cover the lab's monitoring today.
 
 ## 4. Suricata (network monitoring)
-- Monitors my own network.
 - Installed on `ubuntu-soc-server` on 21 Nov 2026. Wazuh recorded the installation as a burst of 201 package alerts in 10 minutes.
-- TODO: where it is installed, which network interface it watches, rule set used, and where its alerts go (`eve.json`).
+- Watches the host-only network interface `enp0s8` (`192.168.56.10`) - the same network Kali's `eth1` sits on. It doesn't see traffic on the NAT adapter (`enp0s3`), so my own SSH sessions in from Windows over the port-forward aren't in its logs.
+- Rule set: the Emerging Threats Open ruleset, plus a custom local rule (`local.rules`, see screenshot 6 below) for detecting SYN scans.
+- Alerts are written to `/var/log/suricata/eve.json`.
 
 ## 5. Kali Linux
-- TODO: what I use it for (for example scans or login tests against my own lab only).
+- Used only against my own lab, never anyone else's systems:
+  - `nmap -sS` SYN port scans
+  - `nmap -sV -A` service/OS detection scans
+  - `hydra` SSH brute-force attempts against a throwaway account I created and removed afterward
 
 ## 6. Tests and what the tools showed
 | What I did | Which alert appeared |
@@ -45,7 +54,11 @@ TODO: add a network diagram (draw.io) showing how the machines connect.
 | Ran `sudo` on the Ubuntu server | Rule 5402, Successful sudo to ROOT (MITRE T1548.003) |
 | Typed a wrong password | Rules 5503 and 2501, failed login |
 | Logged in over SSH | Rule 5715, sshd authentication success |
-| TODO: add Suricata and Splunk tests | |
+| Kali `nmap -sS` SYN scan | Suricata custom rule, "LAB Possible SYN port scan" (screenshots 6, 12) |
+| Kali DHCP request (before any attack rule existed) | Suricata, "ET INFO Possible Kali Linux hostname in DHCP Request Packet" (screenshot 11) |
+| Kali `nmap -sV -A` service/OS scan | Suricata, "ET SCAN Potential SSH Scan OUTBOUND" and "SURICATA HTTP invalid content length field in request" (screenshot 13) |
+| First `nmap -sS` scan, before the detection rule existed | No alert raised at all - an honest negative result (screenshot 10) |
+| TODO: add Splunk tests | not applicable yet - Splunk isn't set up (see section 3) |
 
 ## 7. Problems and fixes
 See the troubleshooting table in [PROGRESS.md](PROGRESS.md).
