@@ -3,6 +3,9 @@
 A hands-on project to build an AI assistant that helps a blue team analyst triage security alerts.
 It is built step by step in a home lab, and every stage is documented in [docs/PROGRESS.md](docs/PROGRESS.md).
 
+**What Adwoa actually is: an AI-assisted alert triage / SOC analyst copilot — not a threat hunter.**
+She is handed an already-summarized window of alerts (built by `feed_watcher.py` / `wazuh_feed_watcher.py`) and classifies it: normal vs. needs review, category, severity, likely cause, recommended steps. That's the same job a Tier-1 SOC analyst does working an alert queue. She does not query raw logs herself, correlate across hosts/time on her own, or go looking for things nobody alerted on — that would be threat hunting, which is a different, more autonomous capability this project does not have yet.
+
 ## Goal
 - Read and interpret logs from **Wazuh**, **Suricata** and **Wireshark**
 - Detect **phishing** and **smishing** messages
