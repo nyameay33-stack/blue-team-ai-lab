@@ -34,7 +34,12 @@ guest `22`) lets me use SSH/SCP from Windows without being on the host-only netw
 - What I see: authentication failures and successes, sudo usage, SSH logins, MITRE ATT&CK mapping.
 
 ## 3. Splunk
-- TODO: not set up/documented yet. Lowest priority right now - Wazuh and Suricata cover the lab's monitoring today.
+- Installed locally on the Windows laptop (Splunk Enterprise, `localhost:8000`) - separate from Splunk Observability Cloud, a different product I opened by mistake at first.
+- No forwarder was ever set up to send Suricata or Wazuh data into it. Installing Splunk locally on Windows already picks up the laptop's own Windows Event Logs by default, so that's what's actually indexed right now - not anything from the lab.
+- Checked what's in it on 5 Dec 2026 with `index=* | stats count by index, sourcetype` (screenshot 14): one index (`main`), 3,347,120 events total, all `WinEventLog` (Application, Security, System).
+- Looked closer at `WinEventLog:Security` with `index=main sourcetype="WinEventLog:Security" | stats count by EventCode | sort -count` (screenshot 15): 3,268,710 events, but 95% of them (3,106,932) are a single EventCode, 4798 (a user's local group membership was enumerated) - routine Windows background noise, not security-relevant. The rest is mostly 5379 (Credential Manager reads, 124,489) and 4907 (audit setting changes, 23,183), tailing off into normal logon/logoff activity.
+- Honest result: no `4625` (failed logon) or any other attack-indicative EventCode anywhere in the list, even after a morning of real nmap scans, an SSH brute-force attempt and a SYN flood test against the lab. That's expected, not a bug - none of those tests touched Windows' own authentication subsystem (the brute-force targeted the Ubuntu VM over SSH; the scans were just port probes). So this data has nothing the AI can usefully train on yet.
+- Conclusion: Splunk is running and genuinely indexing data, but not data that overlaps with what Suricata/Wazuh already feed the AI. Making it useful the same way would mean either forwarding Suricata/Wazuh logs into it too (redundant with the existing `feed_watcher.py`/`wazuh_feed_watcher.py` pipeline), or adding real host telemetry such as Sysmon - a separate task, not started. A `splunk_watcher.py` third feed is deferred until there's an actual reason to build one.
 
 ## 4. Suricata (network monitoring)
 - Installed on `ubuntu-soc-server` on 21 Nov 2026. Wazuh recorded the installation as a burst of 201 package alerts in 10 minutes.
@@ -58,7 +63,7 @@ guest `22`) lets me use SSH/SCP from Windows without being on the host-only netw
 | Kali DHCP request (before any attack rule existed) | Suricata, "ET INFO Possible Kali Linux hostname in DHCP Request Packet" (screenshot 11) |
 | Kali `nmap -sV -A` service/OS scan | Suricata, "ET SCAN Potential SSH Scan OUTBOUND" and "SURICATA HTTP invalid content length field in request" (screenshot 13) |
 | First `nmap -sS` scan, before the detection rule existed | No alert raised at all - an honest negative result (screenshot 10) |
-| TODO: add Splunk tests | not applicable yet - Splunk isn't set up (see section 3) |
+| Checked what Splunk has indexed | Windows Event Logs only (3.27M events, 95% routine EventCode 4798) - no lab attack signal present (see section 3) |
 
 ## 7. Problems and fixes
 See the troubleshooting table in [PROGRESS.md](PROGRESS.md).
@@ -147,3 +152,17 @@ these screenshots are evidence for those write-ups, not a replacement for them).
     and `"SURICATA HTTP invalid content length field in request"` (05:35:04 UTC) -
     the same scan whose AI evaluation result (88% verdict / 79% category) is
     screenshot 9 above.
+
+### 5 December 2026 - checking what Splunk actually has (see section 3)
+
+14. **[Splunk: one index, three Windows Event Log sourcetypes](images/2026-12-05_splunk-index-sourcetype-overview.jpg)** -
+    `index=* | stats count by index, sourcetype`, 3,347,120 events total, all
+    `WinEventLog` - confirms nothing from Suricata or Wazuh has ever been forwarded
+    into Splunk.
+15. **[Splunk Security log: 95% is one routine EventCode](images/2026-12-05_splunk-security-eventcode-breakdown.jpg)** -
+    `index=main sourcetype="WinEventLog:Security" | stats count by EventCode | sort
+    -count`, run right after a morning of real nmap scans, an SSH brute-force attempt
+    and a SYN flood test against the lab. No `4625` (failed logon) anywhere, and
+    3,106,932 of 3,268,710 events are EventCode 4798 (group membership enumeration) -
+    an honest result showing this data has nothing to train the AI on yet, not a
+    hidden success dressed up as one.
